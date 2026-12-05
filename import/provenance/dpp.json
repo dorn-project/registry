@@ -1,0 +1,53 @@
+{
+  "name": "dpp",
+  "versions": {
+    "10.0.34": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/dpp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "dpp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/dpp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "10.0.35": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/dpp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "dpp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/dpp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "10.1.7": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/dpp/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 90, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "dpp",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/dpp/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 90
+        }
+      ]
+    }
+  }
+}

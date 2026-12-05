@@ -1,0 +1,69 @@
+{
+  "name": "aria2",
+  "versions": {
+    "1.34.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "aria2",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.35.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "aria2",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.36.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "aria2",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.37.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "aria2",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/aria2/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+# Multi-ecosystem import configuration for dorn-project/registry.
+# Run with `dorn-import run --config import/config.toml --output . --cache <cache.json>`.
+# Update upstream_revision and local checkout paths when refreshing from upstream.
+
+max_versions_per_package = 5
+
+[[sources]]
+ecosystem = "conan"
+path = "/tmp/upstream/conan-center-index"
+upstream_url = "https://github.com/conan-io/conan-center-index"
+upstream_revision = "85067200eada12bf8163bdac01f923cdc3c74adf"
+
+[[sources]]
+ecosystem = "vcpkg"
+path = "/tmp/upstream/vcpkg"
+upstream_url = "https://github.com/microsoft/vcpkg"
+upstream_revision = "917aa2532a5b0cbdd369000f884c62a74c41b683"
+
+[[sources]]
+ecosystem = "xmake"
+path = "/tmp/upstream/xmake-repo"
+upstream_url = "https://github.com/xmake-io/xmake-repo"
+upstream_revision = "f8fc7e8ff6172e9c8f7404eee4cd059624984957"
+
+[[sources]]
+ecosystem = "spack"
+path = "/tmp/upstream/spack-packages"
+upstream_url = "https://github.com/spack/spack-packages"
+upstream_revision = "41b456c46d0bb1b26af6659479bc194bd337701c"
+
+[[sources]]
+ecosystem = "wrapdb"
+path = "/tmp/upstream/wrapdb"
+upstream_url = "https://github.com/mesonbuild/wrapdb"
+upstream_revision = "63da02617d1323a8839a5f76b970981e4f670409"

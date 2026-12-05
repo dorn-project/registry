@@ -1,0 +1,21 @@
+{
+  "name": "effcee",
+  "versions": {
+    "2019.1.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/e/effcee/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "effcee",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/e/effcee/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

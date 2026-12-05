@@ -1,0 +1,85 @@
+{
+  "name": "fuse_overlayfs",
+  "versions": {
+    "1.10.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "fuse_overlayfs",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.13.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "fuse_overlayfs",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.14.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "fuse_overlayfs",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.16.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "fuse_overlayfs",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.7.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "fuse_overlayfs",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/fuse_overlayfs/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

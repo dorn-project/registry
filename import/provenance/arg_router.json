@@ -1,0 +1,21 @@
+{
+  "name": "arg_router",
+  "versions": {
+    "1.3.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/arg_router/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "arg_router",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/arg_router/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

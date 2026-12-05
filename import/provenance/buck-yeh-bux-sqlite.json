@@ -1,0 +1,21 @@
+{
+  "name": "buck-yeh-bux-sqlite",
+  "versions": {
+    "1.0.5": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/buck-yeh-bux-sqlite/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 85, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "buck-yeh-bux-sqlite",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/buck-yeh-bux-sqlite/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 85
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "entt",
+  "versions": {
+    "3.16.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/entt/3.x.x/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "entt",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/entt/3.x.x/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "4.0.0": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/entt/portfile.cmake",
+      "selection_reason": "selected vcpkg (score 90, backend cmake) over conan (score 80)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "entt",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/entt/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 90
+        },
+        {
+          "ecosystem": "conan",
+          "upstream_name": "entt",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/entt/3.x.x/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "geo-utils-cpp",
+  "versions": {
+    "1.2.2": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/geo-utils-cpp/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 90, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "geo-utils-cpp",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/geo-utils-cpp/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 90
+        }
+      ]
+    }
+  }
+}

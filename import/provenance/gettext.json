@@ -1,0 +1,53 @@
+{
+  "name": "gettext",
+  "versions": {
+    "0.21.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gettext/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gettext",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gettext/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "0.22.5": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gettext/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gettext",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gettext/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "0.26.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gettext/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gettext",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gettext/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}
