@@ -21,6 +21,8 @@ export DORN_REGISTRY_SEED_FILE="$tmp/test.seed"
 "$DORN_INDEX" keygen --key "$DORN_REGISTRY_SEED_FILE" --public-key "$tmp/test.pin"
 export DORN_REGISTRY_BOOTSTRAP_PIN
 DORN_REGISTRY_BOOTSTRAP_PIN=$(<"$tmp/test.pin")
+mkdir "$fixture/keys"
+cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 
 add_package() {
     python3 - "$root/examples/golden/packages/madler/zlib/index.json" "$fixture/packages/$1" <<'PY'
@@ -91,6 +93,7 @@ assert manifest["sequence"] == 3
 assert set(manifest["packages"]) == {"first"}
 PY
 "$fixture/scripts/validate.sh"
+echo 'publish regression: bootstrap accepted exactly the bootstrap pin'
 echo 'publish regression: withdrawn draft is absent from the signed manifest and generated shards'
 
 if env -u VALIDATE_BASE "$fixture/scripts/validate.sh" >"$tmp/no-base.log" 2>&1; then
@@ -117,16 +120,22 @@ echo 'publish regression: stale unsigned shard removed without re-signing'
 mkdir -p "$fixture/keys/production"
 "$DORN_INDEX" keygen --key "$tmp/next.seed" --public-key "$fixture/keys/production/next.pin"
 next_pin=$(<"$fixture/keys/production/next.pin")
-if "$fixture/scripts/validate.sh" >"$tmp/overlap.log" 2>&1; then
+cp "$tmp/test.pin" "$fixture/keys/production/active.pin"
+bootstrap_approval="$DORN_REGISTRY_BOOTSTRAP_PIN, $next_pin"
+if DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/validate.sh" >"$tmp/overlap.log" 2>&1; then
     echo 'publish regression: validator accepted a new pin without its signature' >&2
     exit 1
 fi
 grep -F 'no valid signature from a pinned registry key' "$tmp/overlap.log"
 "$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
-"$fixture/scripts/validate.sh"
+status=0
+"$fixture/scripts/validate.sh" >"$tmp/bootstrap-extra.log" 2>&1 || status=$?
+test "$status" -eq 1
+grep -Fx 'pin set change requires maintainer approval' "$tmp/bootstrap-extra.log"
+echo 'publish regression: bootstrap rejected an extra overlap-signed pin without approval'
+DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/validate.sh"
 echo 'publish regression: new pin required an overlapping signature'
 
-cp "$tmp/test.pin" "$fixture/keys/production/active.pin"
 export GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_EMAIL=test@example.test
 git -C "$fixture" add -- keys git-index
 git -C "$fixture" commit -qm 'Published overlap with two pins'
@@ -171,6 +180,8 @@ git -C "$published" commit -qm 'Legacy shards without a signed snapshot'
 rm -- "$fixture/packages/legacy/index.json"
 env -u VALIDATE_BASE DORN_REGISTRY_REFRESH=1 "$fixture/scripts/publish.sh"
 cmp "$shards/legacy.json" "$published/${shards#"$fixture"/}/legacy.json"
+mkdir "$fixture/keys"
+cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
 echo 'publish regression: unsigned trusted baseline preserved its shard-only package'
 
@@ -181,7 +192,6 @@ printf '%s export-ignore\n' "${manifest#"$fixture"/}" "${signature#"$fixture"/}"
 git -C "$published" add -- .gitattributes keys git-index
 git -C "$published" commit -qm 'Published legacy shard signed by staging'
 mkdir -p "$fixture/keys/production"
-cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 cp "$tmp/rotation-keys/production/next.pin" "$fixture/keys/production/next.pin"
 cp "$tmp/test.pin" "$fixture/keys/production/active.pin"
 git -C "$fixture" fetch -q origin main

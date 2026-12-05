@@ -29,6 +29,8 @@ uses the previous main commit.
 Signing and validation use pins from that baseline, never from the proposed
 checkout. When the baseline has no registry pins, set
 `DORN_REGISTRY_BOOTSTRAP_PIN` to an independently authorized public pin.
+The candidate must contain exactly that pin in its final set unless a
+maintainer approves a different set through `DORN_REGISTRY_APPROVED_PINS`.
 For CI, the registry owner configures it as a repository variable, not in
 the PR. Once the baseline has pins, the bootstrap variable is ignored.
 

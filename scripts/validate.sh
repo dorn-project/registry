@@ -80,11 +80,9 @@ if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] 
     [[ -e "$root/packages" || -L "$root/packages" ]]; then
     trust_args
     validate "$root" production "$registry" "$previous" "${trusted[@]}"
-    if (( keys_changed )); then
+    if (( keys_changed )) || [[ ${trusted[1]} == "$tmp/bootstrap.pin" ]]; then
         registry_pin_args "$keys"
-        if [[ ${trusted[1]} != "$tmp/bootstrap.pin" ]]; then
-            check_pin_approval "${trusted[@]}" -- ${pin_args[@]+"${pin_args[@]}"}
-        fi
+        check_pin_approval "${trusted[@]}" -- ${pin_args[@]+"${pin_args[@]}"}
         if [[ -z ${pin_args[0]:-} ]]; then
             echo 'candidate has no production or staging pin' >&2
             exit 1
