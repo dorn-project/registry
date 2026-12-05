@@ -35,7 +35,7 @@ PY
 
 add_package first
 "$fixture/scripts/publish.sh"
-manifest=("$fixture"/index/*/manifest.json)
+manifest=("$fixture"/git-index/*/manifest.json)
 cp "$manifest" "$tmp/first.json"
 add_package second
 if DORN_REGISTRY_SEQUENCE=1 "$fixture/scripts/publish.sh" >"$tmp/reuse.log" 2>&1; then

@@ -1,4 +1,4 @@
 *.pin text eol=lf
-/index/** -text
+/git-index/** -text
 /packages/** -text
 /examples/golden/** -text

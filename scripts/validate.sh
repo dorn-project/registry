@@ -5,9 +5,9 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 validate() {
     local source=$1 label=$2 identity=$3 prior=$4 work="$tmp/$2"
     shift 4
-    local manifest="$source/index/v2/manifest.json" fields sequence issued expires
-    if [[ ! -d "$source/index" || -L "$source/index" || ! -d "$source/index/v2" ||
-          -L "$source/index/v2" || ! -f "$manifest" || -L "$manifest" ]]; then
+    local manifest="$source/$manifest_path" fields sequence issued expires
+    if [[ ! -d "$source/$index_root" || -L "$source/$index_root" || ! -d "$source/$index_dir" ||
+          -L "$source/$index_dir" || ! -f "$manifest" || -L "$manifest" ]]; then
         echo "$manifest: expected a regular manifest in real directories" >&2
         return 1
     fi
@@ -19,7 +19,7 @@ validate() {
     read -r sequence issued expires <<< "$fields"
     "$dorn_index" build --root "$work" --registry "$identity" \
         --sequence "$sequence" --issued-at "$issued" --expires-at "$expires"
-    diff -r -- "$source/index/v2" "$work/index/v2"
+    diff -r -- "$source/$index_dir" "$work/$index_dir"
     if has_snapshot "$prior"; then
         set -- "$@" --previous "$prior"
     elif [[ -n "$base" ]]; then
@@ -29,7 +29,7 @@ validate() {
     printf '%s: deterministic index and pinned signature verified\n' "$label"
 }
 
-if has_index "$root" || has_snapshot "$previous" ||
+if [[ -e "$root/$index_root" || -L "$root/$index_root" ]] || has_snapshot "$previous" ||
     [[ -e "$root/packages" || -L "$root/packages" ]]; then
     trust_args
     validate "$root" production "$registry" "$previous" "${trusted[@]}"

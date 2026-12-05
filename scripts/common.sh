@@ -28,7 +28,7 @@ else
 fi
 
 # Keep the exact maintainer revision pinned, not a moving branch.
-dorn_rev=953116cb438a75f125ad38f6ef39599ca52c021488b3cbcff3f28c947a379691
+dorn_rev=76bef6d5fe9ad100dbe54281c9d49acec5ba66e42652384fe107647fd7390b90
 if [[ -n ${DORN_INDEX:-} ]]; then
     dorn_index=$(command -v -- "$DORN_INDEX")
 else
@@ -40,13 +40,15 @@ else
     dorn_index="$tmp/target/debug/dorn-index"
 fi
 
-has_index() {
-    [[ -e "$1/index/v2" || -L "$1/index/v2" ]]
-}
+index_root=git-index
+snapshot_format=1
+index_dir="$index_root/v$snapshot_format"
+manifest_path="$index_dir/manifest.json"
+signatures_path="$index_dir/manifest.sig.json"
 
 has_snapshot() {
-    [[ -e "$1/index/v2/manifest.json" || -L "$1/index/v2/manifest.json" ||
-       -e "$1/index/v2/manifest.sig.json" || -L "$1/index/v2/manifest.sig.json" ]]
+    [[ -e "$1/$manifest_path" || -L "$1/$manifest_path" ||
+       -e "$1/$signatures_path" || -L "$1/$signatures_path" ]]
 }
 
 registry=https://github.com/dorn-project/registry
@@ -83,8 +85,8 @@ trust_args() {
 copy_snapshot() {
     local source=$1 work=$2
     mkdir -p -- "$work"
-    if [[ -e "$source/index" || -L "$source/index" ]]; then
-        cp -a -- "$source/index" "$work/"
+    if [[ -e "$source/$index_root" || -L "$source/$index_root" ]]; then
+        cp -a -- "$source/$index_root" "$work/"
     fi
     if [[ -e "$source/packages" || -L "$source/packages" ]]; then
         cp -a -- "$source/packages" "$work/"
@@ -93,15 +95,15 @@ copy_snapshot() {
 
 import_shards() {
     # Published importer shards double as authoring inputs in the temp checkout.
-    python3 - "$1" "$previous" <<'PY'
+    python3 - "$1" "$previous" "$index_dir" <<'PY'
 import shutil
 import sys
 from pathlib import Path
 
 work = Path(sys.argv[1])
 previous = Path(sys.argv[2])
-shards = work / "index/v2/packages"
-for path in (work / "packages", work / "index", shards.parent, shards):
+shards = work / sys.argv[3] / "packages"
+for path in (work / "packages", shards.parent.parent, shards.parent, shards):
     if path.is_symlink():
         sys.exit(f"{path}: expected a real directory")
 for shard in shards.rglob("*.json"):

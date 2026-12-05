@@ -6,5 +6,4 @@ repository. See [the Git registry v1 specification](SPEC.md), the
 [golden mini-registry](examples/golden/). See [MAINTAINING.md](MAINTAINING.md)
 for local validation and publication.
 
-This repository defines the format; it does not yet publish a production
-registry snapshot.
+The generated registry index is signed with a pre-release staging key.

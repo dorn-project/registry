@@ -14,17 +14,16 @@ def decode(value, length):
     return raw
 
 
-def signed_sequence(manifest_path, signatures_path, registry, scratch, pins):
+def signed_sequence(manifest_path, signatures_path, registry, schema, scratch, pins):
     if any(path.is_symlink() or not path.is_file() for path in (manifest_path, signatures_path)):
         return
     manifest_bytes = manifest_path.read_bytes()
     try:
         manifest = json.loads(manifest_bytes)
         envelope = json.loads(signatures_path.read_bytes())
-        schema = manifest["schema"]
         sequence = manifest["sequence"]
-        if (manifest["registry"] != registry or type(schema) is not int
-                or schema != envelope["schema"] or type(sequence) is not int
+        if (manifest["registry"] != registry or manifest["schema"] != schema
+                or envelope["schema"] != schema or type(sequence) is not int
                 or not 1 <= sequence < (1 << 53)):
             return
         signatures = [decode(signature, 64) for signature in envelope["signatures"]]
@@ -57,9 +56,9 @@ def signed_sequence(manifest_path, signatures_path, registry, scratch, pins):
 
 
 if __name__ == "__main__":
-    manifest, signatures, registry, scratch, *trust_args = sys.argv[1:]
+    manifest, signatures, registry, schema, scratch, *trust_args = sys.argv[1:]
     sequence = signed_sequence(
-        Path(manifest), Path(signatures), registry, Path(scratch), map(Path, trust_args[1::2])
+        Path(manifest), Path(signatures), registry, int(schema), Path(scratch), map(Path, trust_args[1::2])
     )
     if sequence is not None:
         print(sequence)

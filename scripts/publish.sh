@@ -11,11 +11,11 @@ import_shards "$work"
 verify=("$dorn_index" verify --root "$work" --registry "$registry" "${trusted[@]}")
 sequence=1
 if has_snapshot "$previous"; then
-    if [[ ! -f "$previous/index/v2/manifest.sig.json" ]]; then
+    if [[ ! -f "$previous/$signatures_path" ]]; then
         echo 'published baseline is missing its manifest signature' >&2
         exit 1
     fi
-    fields=$(manifest_fields "$previous/index/v2/manifest.json")
+    fields=$(manifest_fields "$previous/$manifest_path")
     read -r prior_sequence _ <<< "$fields"
     sequence=$((prior_sequence + 1))
     verify+=(--previous "$previous")
@@ -28,9 +28,9 @@ if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
     exit 0
 fi
 
-manifest="$work/index/v2/manifest.json"
-signatures="$work/index/v2/manifest.sig.json"
-observed=$(python3 "$root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$tmp" "${trusted[@]}")
+manifest="$work/$manifest_path"
+signatures="$work/$signatures_path"
+observed=$(python3 "$root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$snapshot_format" "$tmp" "${trusted[@]}")
 if [[ -n "$observed" ]] && (( observed >= sequence )); then
     sequence=$((observed + 1))
 fi
@@ -57,6 +57,6 @@ exec {signing_fd}< "$DORN_REGISTRY_SEED_FILE"
 exec {signing_fd}<&-
 "${verify[@]}"
 
-mkdir -p -- "$root/index/v2"
-cp -a -- "$work/index/v2/." "$root/index/v2/"
+mkdir -p -- "$root/$index_dir"
+cp -a -- "$work/$index_dir/." "$root/$index_dir/"
 printf 'publication: verified signed snapshot at sequence %s\n' "$sequence"
