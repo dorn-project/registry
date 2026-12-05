@@ -1,0 +1,21 @@
+{
+  "name": "ms-ifc-sdk",
+  "versions": {
+    "0.43.5": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/ms-ifc-sdk/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 90, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "ms-ifc-sdk",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/ms-ifc-sdk/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 90
+        }
+      ]
+    }
+  }
+}

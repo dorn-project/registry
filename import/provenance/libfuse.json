@@ -1,0 +1,69 @@
+{
+  "name": "libfuse",
+  "versions": {
+    "2.9.9": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libfuse/2.x.x/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libfuse",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libfuse/2.x.x/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "3.16.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libfuse/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libfuse",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libfuse/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "3.18.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libfuse/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libfuse",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libfuse/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "3.18.3": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/libfuse/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 90, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "libfuse",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/libfuse/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "meson",
+          "faithfulness": 90
+        }
+      ]
+    }
+  }
+}

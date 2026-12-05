@@ -1,0 +1,85 @@
+{
+  "name": "libcxxwrap_julia",
+  "versions": {
+    "0.12.4": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libcxxwrap_julia",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.12.5": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libcxxwrap_julia",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.8.2": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libcxxwrap_julia",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.8.3": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libcxxwrap_julia",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.9.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libcxxwrap_julia",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libcxxwrap_julia/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

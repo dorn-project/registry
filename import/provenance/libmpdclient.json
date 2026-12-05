@@ -1,0 +1,85 @@
+{
+  "name": "libmpdclient",
+  "versions": {
+    "2.15.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libmpdclient",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "2.16.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libmpdclient",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "2.17.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libmpdclient",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "2.18.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libmpdclient",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "2.19.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libmpdclient",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libmpdclient/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

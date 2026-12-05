@@ -1,0 +1,46 @@
+{
+  "name": "libdc1394",
+  "versions": {
+    "2.2.6": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libdc1394/all/conanfile.py",
+      "selection_reason": "selected conan (score 80, backend autotools) over xmake (score 65)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libdc1394",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libdc1394/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        },
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libdc1394",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libdc1394/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "2.2.7": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libdc1394/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libdc1394",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libdc1394/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

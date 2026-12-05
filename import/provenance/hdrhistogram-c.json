@@ -1,0 +1,69 @@
+{
+  "name": "hdrhistogram-c",
+  "versions": {
+    "0.11.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "hdrhistogram-c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "0.11.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "hdrhistogram-c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "0.11.6": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "hdrhistogram-c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "0.11.8": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "hdrhistogram-c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/hdrhistogram-c/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

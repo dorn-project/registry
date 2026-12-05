@@ -1,0 +1,21 @@
+{
+  "name": "kcenon-common-system",
+  "versions": {
+    "0.2.0": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/kcenon-common-system/portfile.cmake",
+      "selection_reason": "sole verified candidate from vcpkg (score 95, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "kcenon-common-system",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/kcenon-common-system/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 95
+        }
+      ]
+    }
+  }
+}

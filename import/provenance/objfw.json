@@ -1,0 +1,85 @@
+{
+  "name": "objfw",
+  "versions": {
+    "1.5.3": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/objfw/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "objfw",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/objfw/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.5.4": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/objfw/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "objfw",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/objfw/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.5.5": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/objfw/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "objfw",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/objfw/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.5.6": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/objfw/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "objfw",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/objfw/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.5.7": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/objfw/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "objfw",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/objfw/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

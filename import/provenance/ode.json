@@ -1,0 +1,21 @@
+{
+  "name": "ode",
+  "versions": {
+    "0.16.6": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/o/ode/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "ode",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/o/ode/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}
