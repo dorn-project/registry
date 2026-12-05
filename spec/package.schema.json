@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dorn Git registry v2 package shard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "versions"],
+  "properties": {
+    "schema": { "const": 2 },
+    "name": { "$ref": "#/$defs/name" },
+    "versions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/release" } }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^(?:(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:/|$))[a-z][a-z0-9_-]{0,63}/){0,3}(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z][a-z0-9_-]{0,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "digest": { "type": "string", "pattern": "^blake3:[a-f0-9]{64}$" },
+    "feature": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "yanked", "metadata", "source", "dependencies", "features", "build", "provenance"],
+      "properties": {
+        "version": { "$ref": "#/$defs/version" },
+        "yanked": { "type": "boolean" },
+        "metadata": { "$ref": "#/$defs/metadata" },
+        "source": { "$ref": "#/$defs/source" },
+        "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } },
+        "features": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/feature" },
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "anyOf": [
+                { "$ref": "#/$defs/feature" },
+                { "type": "string", "pattern": "^dep:[a-z][a-z0-9_-]*(/[a-z][a-z0-9_-]*){0,3}$" }
+              ]
+            }
+          }
+        },
+        "build": { "$ref": "#/$defs/build" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license", "homepage", "language"],
+      "properties": {
+        "license": { "type": "string", "minLength": 1 },
+        "homepage": { "type": ["string", "null"], "pattern": "^https?://" },
+        "language": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "blake3", "sha256", "sha512", "strip_components"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https://" },
+        "blake3": { "$ref": "#/$defs/digest" },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "sha512": { "type": ["string", "null"], "pattern": "^[a-f0-9]{128}$" },
+        "strip_components": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+      },
+      "anyOf": [
+        { "properties": { "sha256": { "type": "string" } } },
+        { "properties": { "sha512": { "type": "string" } } }
+      ]
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source", "req", "cfg", "features", "optional", "default_features"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "source": { "type": ["string", "null"], "pattern": "^registry\\+[^+]+\\+.+$" },
+        "req": { "type": "string", "minLength": 1 },
+        "cfg": { "type": ["string", "null"], "pattern": "^cfg\\(.*\\)$" },
+        "features": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/feature" } },
+        "optional": { "type": "boolean" },
+        "default_features": { "type": "boolean" }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "options", "recipe", "patches"],
+      "properties": {
+        "backend": { "enum": ["autotools", "cmake", "meson", "msbuild", "recipe"] },
+        "options": {
+          "type": "object",
+          "propertyNames": { "minLength": 1 },
+          "additionalProperties": { "type": "string" }
+        },
+        "recipe": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+        "patches": { "type": "array", "maxItems": 9999, "items": { "$ref": "#/$defs/digest" } }
+      },
+      "if": { "properties": { "backend": { "const": "recipe" } } },
+      "then": { "properties": { "recipe": { "$ref": "#/$defs/digest" } } },
+      "else": { "properties": { "recipe": { "type": "null" } } }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ecosystem", "upstream_url", "upstream_ref", "upstream_revision", "importer_version", "status"],
+      "properties": {
+        "ecosystem": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+        "upstream_url": { "type": ["string", "null"], "pattern": "^https?://" },
+        "upstream_ref": { "type": ["string", "null"], "minLength": 1 },
+        "upstream_revision": { "type": ["string", "null"], "minLength": 1 },
+        "importer_version": { "anyOf": [{ "$ref": "#/$defs/version" }, { "type": "null" }] },
+        "status": { "enum": ["native", "verified"] }
+      },
+      "if": { "properties": { "status": { "const": "native" } } },
+      "then": {
+        "properties": {
+          "ecosystem": { "const": "dorn" },
+          "upstream_url": { "type": "null" },
+          "upstream_ref": { "type": "null" },
+          "upstream_revision": { "type": "null" },
+          "importer_version": { "type": "null" }
+        }
+      },
+      "else": {
+        "properties": {
+          "ecosystem": { "not": { "const": "dorn" } },
+          "upstream_url": { "type": "string" },
+          "upstream_ref": { "type": "string" },
+          "upstream_revision": { "type": "string" },
+          "importer_version": { "$ref": "#/$defs/version" }
+        }
+      }
+    }
+  }
+}

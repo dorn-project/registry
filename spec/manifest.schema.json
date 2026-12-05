@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dorn Git registry v2 manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "registry", "sequence", "issued_at", "expires_at", "packages"],
+  "properties": {
+    "schema": { "const": 2 },
+    "registry": { "type": "string", "pattern": "^https://" },
+    "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "issued_at": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "expires_at": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "packages": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(?:(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:/|$))[a-z][a-z0-9_-]{0,63}/){0,3}(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z][a-z0-9_-]{0,63}$"
+      },
+      "additionalProperties": { "type": "string", "pattern": "^blake3:[a-f0-9]{64}$" }
+    }
+  }
+}
