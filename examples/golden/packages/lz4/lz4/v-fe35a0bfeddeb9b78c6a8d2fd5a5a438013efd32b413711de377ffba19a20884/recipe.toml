@@ -12,7 +12,7 @@ strip-components = 1
 [[library]]
 name = "lz4"
 kind = "static"
-sources = ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c", "lib/xxhash.c"]
+sources = ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c", "lib/xxhash.c", "lib/lz4file.c"]
 public-include-dirs = ["lib"]
 
 [[install]]
@@ -26,6 +26,14 @@ to = "include/lz4hc.h"
 [[install]]
 from = "lib/lz4frame.h"
 to = "include/lz4frame.h"
+
+[[install]]
+from = "lib/lz4frame_static.h"
+to = "include/lz4frame_static.h"
+
+[[install]]
+from = "lib/lz4file.h"
+to = "include/lz4file.h"
 
 [[install]]
 from = "lib/LICENSE"
