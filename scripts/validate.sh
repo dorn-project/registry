@@ -22,7 +22,7 @@ validate() {
     diff -r -- "$source/$index_dir" "$work/$index_dir"
     if has_snapshot "$prior"; then
         set -- "$@" --previous "$prior"
-    elif [[ -n "$base" ]]; then
+    else
         printf '%s: baseline has no signed snapshot; skipping history check for first publication\n' "$label"
     fi
     "$dorn_index" verify --root "$work" --registry "$identity" "$@"

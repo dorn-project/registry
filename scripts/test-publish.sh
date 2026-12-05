@@ -92,6 +92,12 @@ PY
 "$fixture/scripts/validate.sh"
 echo 'publish regression: withdrawn draft is absent from the signed manifest and generated shards'
 
+if env -u VALIDATE_BASE "$fixture/scripts/validate.sh" >"$tmp/no-base.log" 2>&1; then
+    echo 'publish regression: validator accepted an unresolved baseline' >&2
+    exit 1
+fi
+grep -F 'no trusted baseline: fetch origin/main with shared history or set VALIDATE_BASE to a trusted commit' "$tmp/no-base.log"
+
 if [[ ${DORN_TEST_PINNED_BUILD:-0} == 1 ]]; then
     mkdir "$fixture/.cargo"
     printf '[build]\nrustc = "/candidate-rustc-must-not-run"\n' >"$fixture/.cargo/config.toml"
@@ -144,3 +150,16 @@ rm -- "$fixture/packages/first/index.json"
 env -u VALIDATE_BASE "$fixture/scripts/publish.sh"
 test ! -e "$shards/first.json"
 echo 'publish regression: local draft commit did not become the published baseline'
+
+mv -- "$fixture/keys" "$tmp/rotation-keys"
+add_package legacy
+env -u VALIDATE_BASE "$fixture/scripts/publish.sh"
+mkdir -p "$published/${shards#"$fixture"/}"
+cp "$shards/legacy.json" "$published/${shards#"$fixture"/}/legacy.json"
+git -C "$published" add -- git-index
+git -C "$published" commit -qm 'Legacy shards without a signed snapshot'
+rm -- "$fixture/packages/legacy/index.json"
+env -u VALIDATE_BASE DORN_REGISTRY_REFRESH=1 "$fixture/scripts/publish.sh"
+cmp "$shards/legacy.json" "$published/${shards#"$fixture"/}/legacy.json"
+VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
+echo 'publish regression: unsigned trusted baseline preserved its shard-only package'

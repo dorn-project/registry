@@ -31,14 +31,14 @@ elif git -C "$root" rev-parse --verify --quiet 'refs/remotes/origin/main^{commit
         fi
     }
 fi
-previous="$tmp/previous"
-if [[ -n "$base" ]]; then
-    mkdir -- "$previous"
-    git -C "$tool_root" archive "$base" | tar -xf - -C "$previous"
-    printf 'published baseline: %s\n' "$base"
-else
-    echo 'no published baseline: no merge-base with origin/main; skipping snapshot history checks'
+if [[ -z "$base" ]]; then
+    echo 'no trusted baseline: fetch origin/main with shared history or set VALIDATE_BASE to a trusted commit' >&2
+    exit 1
 fi
+previous="$tmp/previous"
+mkdir -- "$previous"
+git -C "$tool_root" archive "$base" | tar -xf - -C "$previous"
+printf 'published baseline: %s\n' "$base"
 
 # Keep the exact maintainer revision pinned, not a moving branch.
 dorn_rev=76bef6d5fe9ad100dbe54281c9d49acec5ba66e42652384fe107647fd7390b90

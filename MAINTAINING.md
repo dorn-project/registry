@@ -12,11 +12,12 @@ To set the publication baseline explicitly, run
 `VALIDATE_BASE=HEAD ./scripts/validate.sh` when validating edits against
 the snapshot at `HEAD`. For a committed batch, set `VALIDATE_BASE` to
 the prior published commit or ref instead. If unset, the validator uses the
-merge-base of `HEAD` and local `origin/main`, when available. It extracts
+merge-base of `HEAD` and local `origin/main`. It extracts
 that immutable Git snapshot and checks both registries for rewritten or
-removed releases. Only a missing baseline or a registry's first snapshot
-skips its history check; an explicitly supplied ref that cannot be resolved
-is an error. PR validation fetches the base SHA and runs that commit's
+removed releases. A trusted baseline is required even for a first publication.
+Only a registry's first signed snapshot skips its history check. If there is
+no merge-base, fetch the shared history or set `VALIDATE_BASE` explicitly.
+PR validation fetches the base SHA and runs that commit's
 validator against the PR tree. It uses the PR validator only for bootstrap
 when the base has no scripts. Configure branch protection to require the
 `Validate registry / validate` check. Validation after a push to main
@@ -102,7 +103,8 @@ from the registry itself.
    `DORN_REGISTRY_EXPIRES_AT` explicitly (UTC Unix seconds).
    An expired snapshot must be renewed. For existing imports that contain
    only generated shards, the publisher and validator stage those bytes as
-   authoring inputs only if the shard exists in the trusted baseline.
+   authoring inputs only if the shard exists in the trusted baseline,
+   even if that baseline predates signed snapshots.
    Deleting a draft package's authoring input withdraws it on the next
    publish; remove any draft sidecars as well. Neither script edits
    `packages/` or `import/`. If a package has an authoring input, update it
@@ -116,7 +118,7 @@ from the registry itself.
 For manual signing, set `root` to the candidate checkout, `previous`
    to a trusted copy of the published checkout, `registry` to the registry
    ID and `sequence` to the reserved number. For the first-ever snapshot,
-   omit `--previous`; there is no published baseline.
+   omit `--previous`; the trusted baseline has no signed snapshot yet.
 
    ```sh
    issued_at=$(date -u +%s)
