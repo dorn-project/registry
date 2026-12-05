@@ -18,13 +18,15 @@ if [[ ${use_published_main:-0} == 1 && -z ${VALIDATE_BASE:-} ]]; then
 fi
 
 base=
+base_repo=$tool_root
 if [[ -n ${VALIDATE_BASE:-} ]]; then
-    if ! base=$(git -C "$tool_root" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
+    if ! base=$(git -C "$base_repo" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
         printf 'cannot resolve VALIDATE_BASE: %s\n' "$VALIDATE_BASE" >&2
         exit 1
     fi
 elif git -C "$root" rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null; then
-    base=$(git -C "$root" merge-base HEAD refs/remotes/origin/main) || {
+    base_repo=$root
+    base=$(git --no-replace-objects -C "$base_repo" merge-base HEAD refs/remotes/origin/main) || {
         status=$?
         if (( status != 1 )); then
             exit "$status"
@@ -47,7 +49,7 @@ has_snapshot() {
 }
 
 previous="$tmp/previous"
-python3 "$tool_root/scripts/materialize-tree.py" "$tool_root" "$base" "$previous"
+python3 "$tool_root/scripts/materialize-tree.py" "$base_repo" "$base" "$previous"
 for prior in "$previous" "$previous/examples/golden"; do
     if has_snapshot "$prior"; then
         for required in "$prior/$manifest_path" "$prior/$signatures_path"; do

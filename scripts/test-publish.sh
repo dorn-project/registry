@@ -236,3 +236,21 @@ python3 "$root/scripts/materialize-tree.py" "$published" HEAD "$tmp/raw"
 cmp "$tmp/raw/$legacy_shard" <(git -C "$published" cat-file blob "HEAD:$legacy_shard")
 VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh" --registry "$tmp/raw"
 echo 'publish regression: raw candidate validation ignored the shard smudge filter'
+
+tooling="$tmp/tooling"
+candidate="$tmp/candidate-clone"
+git clone -q --no-local "$published" "$tooling"
+git clone -q --no-local "$published" "$candidate"
+cp -a "$fixture/scripts" "$tooling/"
+cp "$root/keys/golden-test.pin" "$candidate/keys/golden-test.pin"
+git -C "$candidate" add -- keys/golden-test.pin
+git -C "$candidate" commit -qm 'Candidate clone has a newer baseline'
+candidate_base=$(git -C "$candidate" rev-parse HEAD)
+git -C "$candidate" update-ref refs/remotes/origin/main "$candidate_base"
+git -C "$candidate" commit -q --allow-empty -m 'Candidate changes'
+if git -C "$tooling" cat-file -e "$candidate_base^{commit}" 2>/dev/null; then
+    echo 'publish regression: tooling unexpectedly has the candidate baseline'
+    exit 1
+fi
+env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN "$tooling/scripts/validate.sh" --registry "$candidate"
+echo 'publish regression: trusted tooling read the implicit baseline from the candidate clone'

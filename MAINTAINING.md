@@ -11,8 +11,9 @@ It always checks the [golden example](examples/golden/), not just production.
 To set the publication baseline explicitly, run
 `VALIDATE_BASE=HEAD ./scripts/validate.sh` when validating edits against
 the snapshot at `HEAD`. For a committed batch, set `VALIDATE_BASE` to
-the prior published commit or ref instead. If unset, the validator uses the
-merge-base of `HEAD` and local `origin/main`. It extracts
+the prior published commit or ref in the tooling checkout instead. If unset,
+the validator uses the merge-base of `HEAD` and local `origin/main` from the
+candidate checkout. It extracts
 that immutable Git snapshot and checks both registries for rewritten or
 removed releases. A trusted baseline is required even for a first publication.
 Only a registry's first signed snapshot skips its history check. If there is
