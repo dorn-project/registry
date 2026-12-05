@@ -1,0 +1,7 @@
+/index/v2/** text eol=lf
+/packages/**/index.json text eol=lf
+/packages/**/recipe.toml text eol=lf
+/packages/**/*.patch -text
+/examples/golden/**/*.json text eol=lf
+/examples/golden/**/*.toml text eol=lf
+*.pin text eol=lf
