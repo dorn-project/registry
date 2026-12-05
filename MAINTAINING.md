@@ -33,8 +33,10 @@ seed offline using `dorn-index keygen`. Keep the raw seed in an encrypted
 maintainer or release secret store, with backups and access restricted to
 authorized signers. A signer or protected release job mounts it as a private
 file (mode 0600) outside all checkouts and sets `DORN_REGISTRY_SEED_FILE` to
-its path. Do not expose the seed to PR jobs, logs or Git. The publisher passes
-an open file descriptor to `dorn-index`, not the value or original path.
+its path. Expose the seed only to tooling from a trusted ref (protected
+`main` or an explicitly reviewed, pinned commit), never to candidate
+scripts, PR jobs, logs or Git. The publisher passes an open file descriptor
+to `dorn-index`, not the value or original path.
 
 Real snapshots currently use the **pre-release staging key** in
 `keys/staging.pub`. The staging signing host keeps its seed at
@@ -73,11 +75,13 @@ from the registry itself.
    signed sequence. Set UTC issuance and expiry times explicitly. Renewal
    must land before expiry; choose a production validity window with the
    registry owner that leaves time for review and renewal.
-3. The signer builds, signs and verifies in one command. On the staging
-   signing host:
+3. From a separate checkout at a trusted ref, the signer builds, signs
+   and verifies in one command. Pass the contributor checkout as data
+   with `--registry`; never run its scripts with the seed available.
 
    ```sh
-   DORN_INDEX="$dorn_index" DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" ./scripts/publish.sh
+   DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" \
+     ./scripts/publish.sh --registry "$candidate"
    ```
 
    The publisher reads the previous snapshot from `VALIDATE_BASE` (default

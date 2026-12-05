@@ -1,12 +1,20 @@
 shopt -s nullglob
 
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+tool_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+root=$tool_root
+if (( $# != 0 )); then
+    if [[ $# != 2 || $1 != --registry ]]; then
+        printf 'usage: %s [--registry <candidate-checkout>]\n' "${0##*/}" >&2
+        exit 1
+    fi
+    root=$(CDPATH= cd -- "$2" && pwd -P)
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
 base=
 if [[ -n ${VALIDATE_BASE:-} ]]; then
-    if ! base=$(git -C "$root" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
+    if ! base=$(git -C "$tool_root" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
         printf 'cannot resolve VALIDATE_BASE: %s\n' "$VALIDATE_BASE" >&2
         exit 1
     fi
@@ -21,7 +29,7 @@ fi
 previous="$tmp/previous"
 if [[ -n "$base" ]]; then
     mkdir -- "$previous"
-    git -C "$root" archive "$base" | tar -xf - -C "$previous"
+    git -C "$tool_root" archive "$base" | tar -xf - -C "$previous"
     printf 'published baseline: %s\n' "$base"
 else
     echo 'no published baseline: no merge-base with origin/main; skipping snapshot history checks'

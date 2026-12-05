@@ -45,7 +45,7 @@ if "${verify[@]}" >"$tmp/no-op.log" 2>&1; then
     fi
 fi
 
-observed=$(python3 "$root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$snapshot_format" "$tmp" "${trusted[@]}")
+observed=$(python3 "$tool_root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$snapshot_format" "$tmp" "${trusted[@]}")
 if [[ -n "$observed" ]] && (( observed >= sequence )); then
     sequence=$((observed + 1))
 fi
