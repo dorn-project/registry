@@ -10,6 +10,8 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      VALIDATE_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - name: Fetch exact SHA-256 checkout
         run: |
@@ -17,5 +19,8 @@ jobs:
           git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
           git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
+          if [[ -n "$VALIDATE_BASE" ]]; then
+            git fetch --no-tags --depth=1 origin "$VALIDATE_BASE"
+          fi
       - name: Validate
         run: bash scripts/validate.sh

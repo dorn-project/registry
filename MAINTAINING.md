@@ -8,6 +8,16 @@ building anything. The validator rebuilds the index in a temporary copy,
 checks it against the checkout, then verifies the snapshot and signature.
 It always checks the [golden example](examples/golden/), not just production.
 
+To set the publication baseline explicitly, run
+`VALIDATE_BASE=HEAD ./scripts/validate.sh` when validating edits against
+the snapshot at `HEAD`. For a committed batch, set `VALIDATE_BASE` to
+the prior published commit or ref instead. If unset, the validator uses the
+merge-base of `HEAD` and local `origin/main`, when available. It extracts
+that immutable Git snapshot and checks both registries for rewritten or
+removed releases. Only a missing baseline or a registry's first snapshot
+skips its history check; an explicitly supplied ref that cannot be resolved
+is an error. PR validation fetches and uses the PR base SHA.
+
 ## Trust roots and key storage
 
 The coordinator/registry owner authorizes production keys; none have been
