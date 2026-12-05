@@ -241,7 +241,7 @@ chain must never influence resolution or builds.
 **Implementation guidance (non-normative):** The signed manifest digest map
 is sufficient to find changed package shards; publishers need not generate
 per-commit change lists. In a
-[local scale check](https://github.com/dorn-project/dorn/tree/ff44a87596974be1335955d904a9bf316b0719cf57fda2ab7213d83612941105/crates/dorn-index/bench)
+[local scale check](https://github.com/dorn-project/dorn/tree/953116cb438a75f125ad38f6ef39599ca52c021488b3cbcff3f28c947a379691/crates/dorn-index/bench)
 with a negotiated Git base and 50,000 packages, the manifest contributed under
 5 KB to the thin pack after 100 packages changed. A server sending the manifest
 without a delta base can cost more; measure the transport before changing the

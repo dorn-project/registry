@@ -6,8 +6,8 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
-# Keep the exact maintainer revision pinned, not its moving development branch.
-dorn_rev=ff44a87596974be1335955d904a9bf316b0719cf57fda2ab7213d83612941105
+# Keep the exact maintainer revision pinned, not a moving branch.
+dorn_rev=953116cb438a75f125ad38f6ef39599ca52c021488b3cbcff3f28c947a379691
 if [[ -n ${DORN_INDEX:-} ]]; then
     dorn_index=$(command -v -- "$DORN_INDEX")
 else
