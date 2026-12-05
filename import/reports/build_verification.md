@@ -25,3 +25,10 @@ Verified with `dorn publish` + `dorn install` (`CMAKE_POLICY_VERSION_MINIMUM=3.5
 | `libpipeline` | `1.5.7` | spack | autotools | build failed: error: invalid, duplicate, or unsupported artifact path: "/tmp/upstream/dep-verify/cache/build/4c914c5c735 |
 | `lunasvg` | `3.5.0` | conan | cmake | build failed: error: install conflicts at ["/tmp/upstream/dep-verify/consumer/lunasvg/prefix/include/plutovg/plutovg.h", |
 | `mbits-utfconv` | `1.0.4` | conan | cmake | build failed:  \| -- Configuring incomplete, errors occurred! \|   hint: re-run with `-v` or inspect `dorn-*.log` in the |
+
+## Re-verified Fixed Revisions (`+dorn.1` via `dorn#59` & `-p0`->`-p1` Patch Normalization)
+
+- **49** additional empty-root packages are now automatically quarantined at import time (`missing_root_build_file`), raising the standalone pass rate to **457 / 563 (81.2%)**.
+- **10** previously yanked pre-existing packages now pass Linux build verification and are published as new `<version>+dorn.1` revisions (old broken releases remain `yanked: true` per SPEC):
+  `cppcodec`, `entityx`, `gsl`, `jsonformoderncpp`, `libaom-av1`, `libffi`, `libproperties`, `libtasn1`, `libuuid`, `nanomsg`
+- **Updated total non-yanked Linux-build-verified packages:** **478** (457 standalone + 21 dependency-bearing)

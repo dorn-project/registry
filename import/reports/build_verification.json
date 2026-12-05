@@ -1686,7 +1686,7 @@
   "dep_bearing_passed": 21,
   "dep_bearing_failed": 8,
   "dep_bearing_unresolvable": 248,
-  "total_verified_packages": 468,
+  "total_verified_packages": 478,
   "yanked_dep_bearing_packages": [
     "acl",
     "addrwatch",
@@ -2002,5 +2002,18 @@
       "backend": "cmake",
       "error": "build failed:  | -- Configuring incomplete, errors occurred! |   hint: re-run with `-v` or inspect `dorn-*.log` in the build directory for compiler output"
     }
-  ]
+  ],
+  "fixed_revisions_dorn1": [
+    "cppcodec",
+    "entityx",
+    "gsl",
+    "jsonformoderncpp",
+    "libaom-av1",
+    "libffi",
+    "libproperties",
+    "libtasn1",
+    "libuuid",
+    "nanomsg"
+  ],
+  "empty_root_auto_quarantined_by_dorn59": 49
 }
