@@ -30,6 +30,7 @@ from pathlib import Path
 source, target = map(Path, sys.argv[1:])
 shard = json.loads(source.read_bytes())
 shard["name"] = target.name
+shard["versions"][0]["build"]["patches"] = []
 target.mkdir(parents=True)
 (target / "index.json").write_text(json.dumps(shard, sort_keys=True, separators=(",", ":")) + "\n")
 PY
