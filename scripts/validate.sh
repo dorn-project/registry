@@ -56,12 +56,35 @@ verify_new_pin() {
     "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$pin" "$@"
 }
 
+check_pin_approval() {
+    python3 - "$@" <<'PY'
+import os
+from pathlib import Path
+import re
+import sys
+
+def pin_set(args):
+    return {Path(path).read_bytes().rstrip(b"\r\n").decode("utf-8") for path in args[1::2]}
+
+args = sys.argv[1:]
+boundary = args.index("--")
+baseline = pin_set(args[:boundary])
+candidate = pin_set(args[boundary + 1:])
+approved = set(re.findall(r"[^,\s]+", os.environ.get("DORN_REGISTRY_APPROVED_PINS", "")))
+if candidate != baseline and (not approved or approved != candidate):
+    sys.exit("pin set change requires maintainer approval")
+PY
+}
+
 if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] || has_snapshot "$previous" ||
     [[ -e "$root/packages" || -L "$root/packages" ]]; then
     trust_args
     validate "$root" production "$registry" "$previous" "${trusted[@]}"
     if (( keys_changed )); then
         registry_pin_args "$keys"
+        if [[ ${trusted[1]} != "$tmp/bootstrap.pin" ]]; then
+            check_pin_approval "${trusted[@]}" -- ${pin_args[@]+"${pin_args[@]}"}
+        fi
         if [[ -z ${pin_args[0]:-} ]]; then
             echo 'candidate has no production or staging pin' >&2
             exit 1

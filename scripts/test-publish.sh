@@ -5,7 +5,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 export DORN_INDEX
 DORN_INDEX=$(command -v -- "${DORN_INDEX:-dorn-index}")
 unset DORN_REGISTRY_REFRESH DORN_REGISTRY_SEQUENCE DORN_REGISTRY_ISSUED_AT DORN_REGISTRY_EXPIRES_AT
-unset DORN_REGISTRY_SEED_FILE_2
+unset DORN_REGISTRY_SEED_FILE_2 DORN_REGISTRY_APPROVED_PINS
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 fixture="$tmp/registry"
@@ -116,6 +116,7 @@ echo 'publish regression: stale unsigned shard removed without re-signing'
 
 mkdir -p "$fixture/keys/production"
 "$DORN_INDEX" keygen --key "$tmp/next.seed" --public-key "$fixture/keys/production/next.pin"
+next_pin=$(<"$fixture/keys/production/next.pin")
 if "$fixture/scripts/validate.sh" >"$tmp/overlap.log" 2>&1; then
     echo 'publish regression: validator accepted a new pin without its signature' >&2
     exit 1
@@ -131,7 +132,7 @@ git -C "$fixture" add -- keys git-index
 git -C "$fixture" commit -qm 'Published overlap with two pins'
 "$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE"
 rm -- "$fixture/keys/production/active.pin"
-if "$fixture/scripts/validate.sh" >"$tmp/retired.log" 2>&1; then
+if DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/validate.sh" >"$tmp/retired.log" 2>&1; then
     echo 'publish regression: validator accepted a snapshot signed only by a retired pin' >&2
     exit 1
 fi
@@ -146,7 +147,7 @@ grep -F 'publication: signing seeds did not produce a signature trusted by the c
 test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
 DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
 test "$before" != "$(git hash-object --no-filters "$manifest" "$signature")"
-"$fixture/scripts/validate.sh"
+DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/validate.sh"
 echo 'publish regression: retiring the signing pin requires a signature from a remaining pin'
 
 mv -- "$fixture/keys" "$tmp/rotation-keys"
@@ -182,9 +183,31 @@ git -C "$published" commit -qm 'Published legacy shard signed by staging'
 mkdir -p "$fixture/keys/production"
 cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 cp "$tmp/rotation-keys/production/next.pin" "$fixture/keys/production/next.pin"
+cp "$tmp/test.pin" "$fixture/keys/production/active.pin"
+git -C "$fixture" fetch -q origin main
+cp "$shards/legacy.json" "$fixture/packages/legacy/index.json"
+"$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
+rm -- "$fixture/packages/legacy/index.json"
+cmp "$manifest" "$published/${manifest#"$fixture"/}"
+
+expect_unapproved_rotation() {
+    local status=0
+    env -u DORN_REGISTRY_BOOTSTRAP_PIN "$@" VALIDATE_BASE=origin/main \
+        "$fixture/scripts/validate.sh" >"$tmp/approval.log" 2>&1 || status=$?
+    test "$status" -eq 1
+    grep -Fx 'pin set change requires maintainer approval' "$tmp/approval.log"
+}
+
+expect_unapproved_rotation -u DORN_REGISTRY_APPROVED_PINS
+expect_unapproved_rotation DORN_REGISTRY_APPROVED_PINS="$next_pin"
+env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main \
+    DORN_REGISTRY_APPROVED_PINS="$next_pin, $DORN_REGISTRY_BOOTSTRAP_PIN" "$fixture/scripts/validate.sh"
+echo 'publish regression: added pin required exact maintainer approval despite a valid overlap signature'
+
+rm -- "$fixture/keys/production/active.pin"
 env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN DORN_REGISTRY_REFRESH=1 \
     DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
-env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh" |
+env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/validate.sh" |
     tee "$tmp/signed-base.log"
 test -z "$(grep -F 'production: baseline has no signed snapshot' "$tmp/signed-base.log" || :)"
 echo 'publish regression: export-ignore did not hide the signed baseline'

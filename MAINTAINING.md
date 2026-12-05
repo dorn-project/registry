@@ -124,6 +124,13 @@ from the registry itself.
 Authorize and distribute the new public pin out of band before retiring the
 old pin. A key change must verify under the base pins, the final pin set,
 and independently under every newly added pin.
+Before merging a rotation PR, a repository admin must set the Actions
+variable `DORN_REGISTRY_APPROVED_PINS` to the complete final production
+pin set (or the staging pin if falling back to staging). Supply explicit
+`ed25519:...` pins separated by whitespace or commas; order does not
+matter. Clear the variable after the rotation merges and validation on
+`main` passes.
+
 For a staging-to-production rotation, keep `keys/staging.pub` in the
 candidate and add the authorized new pin to `keys/production/`. From the
 trusted checkout, publish with both seed files (kept outside all checkouts).
@@ -135,7 +142,8 @@ DORN_REGISTRY_REFRESH=1 \
   DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" \
   DORN_REGISTRY_SEED_FILE_2="$key_dir/next.seed" \
   ./scripts/publish.sh --registry "$candidate"
-VALIDATE_BASE=origin/main ./scripts/validate.sh --registry "$candidate"
+DORN_REGISTRY_APPROVED_PINS=$(<"$key_dir/next.pin") \
+  VALIDATE_BASE=origin/main ./scripts/validate.sh --registry "$candidate"
 ```
 
 Once consumers have the new pin, stop signing with the old one. Retain the
