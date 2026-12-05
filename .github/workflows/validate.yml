@@ -2,6 +2,7 @@ name: Validate registry
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -11,7 +12,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     env:
-      VALIDATE_BASE: ${{ github.event.pull_request.base.sha }}
+      VALIDATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      DORN_REGISTRY_BOOTSTRAP_PIN: ${{ vars.DORN_REGISTRY_BOOTSTRAP_PIN }}
     steps:
       - name: Fetch exact SHA-256 checkout
         run: |

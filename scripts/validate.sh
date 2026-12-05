@@ -37,5 +37,14 @@ else
     echo 'production: no snapshot or package inputs yet'
 fi
 
+golden_pin="$previous/keys/golden-test.pin"
+if [[ -L "$previous/keys" || -L "$golden_pin" ]]; then
+    echo 'golden: baseline pin must not be a symlink' >&2
+    exit 1
+fi
+if [[ ! -e "$golden_pin" ]] && ! has_snapshot "$previous/examples/golden"; then
+    golden_pin="$tmp/golden-test.pin"
+    printf '%s\n' 'ed25519:GX9rI+FshTLGq8g4+s1ep4m+DHaykgM0A5v6iz02jWE=' >"$golden_pin"
+fi
 validate "$root/examples/golden" golden https://golden.example.test/registry \
-    "$previous/examples/golden" --trusted-key "$root/keys/golden-test.pin" --now 1735689600
+    "$previous/examples/golden" --trusted-key "$golden_pin" --now 1735689600

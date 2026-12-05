@@ -16,7 +16,14 @@ merge-base of `HEAD` and local `origin/main`, when available. It extracts
 that immutable Git snapshot and checks both registries for rewritten or
 removed releases. Only a missing baseline or a registry's first snapshot
 skips its history check; an explicitly supplied ref that cannot be resolved
-is an error. PR validation fetches and uses the PR base SHA.
+is an error. PR validation fetches and uses the PR base SHA; validation
+after a push to main uses the previous main commit.
+
+Signing and validation use pins from that baseline, never from the proposed
+checkout. When the baseline has no registry pins, set
+`DORN_REGISTRY_BOOTSTRAP_PIN` to an independently authorized public pin.
+For CI, the registry owner configures it as a repository variable, not in
+the PR. Once the baseline has pins, the bootstrap variable is ignored.
 
 ## Trust roots and key storage
 
@@ -105,7 +112,8 @@ For manual signing, set `root` to the candidate checkout, `previous`
 ## Rotate a key
 
 Authorize and distribute the new public pin out of band before retiring the
-old pin. During overlap, sign each batch with both seeds and verify
+old pin. A rotation PR must still verify with the base pin. During overlap,
+sign each batch with both seeds and verify
 separately with each pin; one verification with both pins would only show
 that at least one is valid.
 
