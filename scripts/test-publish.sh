@@ -13,7 +13,9 @@ GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test 
     GIT_COMMITTER_EMAIL=test@example.test git -C "$fixture" commit -q --allow-empty -m 'Empty baseline'
 export VALIDATE_BASE=HEAD
 mkdir "$fixture/scripts"
-cp "$root/scripts/"{common.sh,publish.sh,signed-sequence.py} "$fixture/scripts/"
+cp "$root/scripts/"{common.sh,publish.sh,signed-sequence.py,validate.sh} "$fixture/scripts/"
+mkdir "$fixture/examples"
+cp -a "$root/examples/golden" "$fixture/examples/"
 export DORN_REGISTRY_SEED_FILE="$tmp/test.seed"
 "$DORN_INDEX" keygen --key "$DORN_REGISTRY_SEED_FILE" --public-key "$tmp/test.pin"
 export DORN_REGISTRY_BOOTSTRAP_PIN
@@ -60,3 +62,31 @@ before=$(git hash-object --no-filters "$manifest" "$signature")
 "$fixture/scripts/publish.sh"
 test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
 echo 'publish regression: changed candidate advanced the sequence; unchanged rerun was byte-identical'
+
+rm -- "$fixture/packages/second/index.json"
+if "$fixture/scripts/validate.sh" >"$tmp/withdraw.log" 2>&1; then
+    echo 'publish regression: validator accepted a draft without authoring input' >&2
+    exit 1
+fi
+grep -F 'a changed snapshot requires the same registry identity and a higher sequence' "$tmp/withdraw.log"
+"$fixture/scripts/publish.sh"
+test ! -e "${manifest%/*}/packages/second.json"
+python3 - "$manifest" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_bytes())
+assert manifest["sequence"] == 3
+assert set(manifest["packages"]) == {"first"}
+PY
+"$fixture/scripts/validate.sh"
+echo 'publish regression: withdrawn draft is absent from the signed manifest and generated shards'
+
+shards="${manifest%/*}/packages"
+cp "$shards/first.json" "$shards/stale.json"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+"$fixture/scripts/publish.sh"
+test ! -e "$shards/stale.json"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
+echo 'publish regression: stale unsigned shard removed without re-signing'

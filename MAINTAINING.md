@@ -91,11 +91,13 @@ from the registry itself.
    sequences, or set `DORN_REGISTRY_ISSUED_AT` and
    `DORN_REGISTRY_EXPIRES_AT` explicitly (UTC Unix seconds).
    An expired snapshot must be renewed. For existing imports that contain
-   only generated shards, the publisher and validator stage those same bytes
-   as authoring inputs in a temporary directory; neither edits `packages/`
-   or `import/`. If a package has an authoring input, update it instead of
-   hand-editing the generated shard. If both exist and disagree, publishing
-   fails unless the generated shard is unchanged from the baseline.
+   only generated shards, the publisher and validator stage those bytes as
+   authoring inputs only if the shard exists in the trusted baseline.
+   Deleting a draft package's authoring input withdraws it on the next
+   publish; remove any draft sidecars as well. Neither script edits
+   `packages/` or `import/`. If a package has an authoring input, update it
+   instead of hand-editing the generated shard. If both exist and disagree,
+   publishing fails unless the generated shard is unchanged from the baseline.
 4. Commit the authoring inputs, sidecars and generated index (including
    its signature) together. Open a PR with the provenance and validation
    results. If a different batch lands first, rebase and publish against

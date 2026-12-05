@@ -94,8 +94,8 @@ copy_snapshot() {
 }
 
 import_shards() {
-    # Published importer shards double as authoring inputs in the temp checkout.
     python3 - "$1" "$previous" "$index_dir" <<'PY'
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -109,18 +109,22 @@ for path in (work / "packages", shards.parent.parent, shards.parent, shards):
 for shard in shards.rglob("*.json"):
     relative = shard.relative_to(shards)
     target = work / "packages" / relative.with_suffix("") / "index.json"
+    old = previous / shards.relative_to(work) / relative
     if not shard.is_file() or shard.is_symlink() or any(
         path.is_symlink() for path in (target, *target.parents) if path.is_relative_to(work)
     ):
         sys.exit(f"{shard}: expected a regular file in real directories")
     if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(shard, target)
+        if old.is_file() and not old.is_symlink():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(shard, target)
+        else:
+            shard.unlink()
+            sys.stdout.buffer.write(os.fsencode(shard.relative_to(work)) + b"\0")
     elif not target.is_file():
         sys.exit(f"{target}: expected a regular file")
     else:
         contents = shard.read_bytes()
-        old = previous / shards.relative_to(work) / relative
         if target.read_bytes() != contents and (not old.is_file() or old.read_bytes() != contents):
             sys.exit(f"{relative}: generated shard diverges from {target}; reconcile the inputs before publishing")
 PY

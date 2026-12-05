@@ -6,7 +6,14 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 trust_args
 work="$tmp/candidate"
 copy_snapshot "$root" "$work"
-import_shards "$work"
+import_shards "$work" >"$tmp/withdrawn"
+
+remove_withdrawn_shards() {
+    local path
+    while IFS= read -r -d '' path; do
+        rm -f -- "$root/$path"
+    done <"$tmp/withdrawn"
+}
 
 verify=("$dorn_index" verify --root "$work" --registry "$registry" "${trusted[@]}")
 sequence=1
@@ -24,6 +31,7 @@ fi
 if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
       -z ${DORN_REGISTRY_ISSUED_AT:-} && -z ${DORN_REGISTRY_EXPIRES_AT:-} ]] &&
     "${verify[@]}" >"$tmp/no-op.log" 2>&1; then
+    remove_withdrawn_shards
     echo 'publication: signed snapshot unchanged'
     exit 0
 fi
@@ -59,4 +67,5 @@ exec {signing_fd}<&-
 
 mkdir -p -- "$root/$index_dir"
 cp -a -- "$work/$index_dir/." "$root/$index_dir/"
+remove_withdrawn_shards
 printf 'publication: verified signed snapshot at sequence %s\n' "$sequence"

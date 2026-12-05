@@ -13,7 +13,7 @@ validate() {
     fi
     copy_snapshot "$source" "$work"
     if [[ "$label" == production ]]; then
-        import_shards "$work"
+        import_shards "$work" >/dev/null
     fi
     fields=$(manifest_fields "$manifest")
     read -r sequence issued expires <<< "$fields"
