@@ -5,6 +5,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 export DORN_INDEX
 DORN_INDEX=$(command -v -- "${DORN_INDEX:-dorn-index}")
 unset DORN_REGISTRY_REFRESH DORN_REGISTRY_SEQUENCE DORN_REGISTRY_ISSUED_AT DORN_REGISTRY_EXPIRES_AT
+unset DORN_REGISTRY_SEED_FILE_2
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 fixture="$tmp/registry"
@@ -163,3 +164,16 @@ env -u VALIDATE_BASE DORN_REGISTRY_REFRESH=1 "$fixture/scripts/publish.sh"
 cmp "$shards/legacy.json" "$published/${shards#"$fixture"/}/legacy.json"
 VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
 echo 'publish regression: unsigned trusted baseline preserved its shard-only package'
+
+mkdir "$published/keys"
+cp "$tmp/test.pin" "$published/keys/staging.pub"
+cp "$manifest" "$signature" "$published/${shards#"$fixture"/}/.."
+git -C "$published" add -- keys git-index
+git -C "$published" commit -qm 'Published legacy shard signed by staging'
+mkdir -p "$fixture/keys/production"
+cp "$tmp/test.pin" "$fixture/keys/staging.pub"
+cp "$tmp/rotation-keys/production/next.pin" "$fixture/keys/production/next.pin"
+env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN DORN_REGISTRY_REFRESH=1 \
+    DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
+env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
+echo 'publish regression: staging-to-production rotation verified under base, new, and final pins'

@@ -115,32 +115,23 @@ from the registry itself.
    results. If a different batch lands first, rebase and publish against
    the new tip with a fresh sequence before merging.
 
-For manual signing, set `root` to the candidate checkout, `previous`
-   to a trusted copy of the published checkout, `registry` to the registry
-   ID and `sequence` to the reserved number. For the first-ever snapshot,
-   omit `--previous`; the trusted baseline has no signed snapshot yet.
-
-   ```sh
-   issued_at=$(date -u +%s)
-   expires_at=$((issued_at + 86400))
-   "$dorn_index" build --root "$root" --registry "$registry" --sequence "$sequence" --issued-at "$issued_at" --expires-at "$expires_at" --previous "$previous"
-   "$dorn_index" sign --root "$root" --key "$key_dir/active.seed"
-   "$dorn_index" verify --root "$root" --registry "$registry" --trusted-key "$key_dir/active.pin" --previous "$previous"
-   ```
-
 ## Rotate a key
 
 Authorize and distribute the new public pin out of band before retiring the
 old pin. A key change must verify under the base pins, the final pin set,
-and independently under every newly added pin. During overlap, sign with
-the authorized old seed and each new seed; verifying against a combined pin
-list would show only that at least one is valid.
+and independently under every newly added pin.
+For a staging-to-production rotation, keep `keys/staging.pub` in the
+candidate and add the authorized new pin to `keys/production/`. From the
+trusted checkout, publish with both seed files (kept outside all checkouts).
+`DORN_REGISTRY_REFRESH=1` forces signing even when package inputs have
+not changed. Then validate against the same trusted baseline.
 
 ```sh
-"$dorn_index" keygen --key "$key_dir/next.seed" --public-key "$key_dir/next.pin"
-"$dorn_index" sign --root "$root" --key "$key_dir/active.seed" --key "$key_dir/next.seed"
-"$dorn_index" verify --root "$root" --registry "$registry" --trusted-key "$key_dir/active.pin" --previous "$previous"
-"$dorn_index" verify --root "$root" --registry "$registry" --trusted-key "$key_dir/next.pin" --previous "$previous"
+DORN_REGISTRY_REFRESH=1 \
+  DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" \
+  DORN_REGISTRY_SEED_FILE_2="$key_dir/next.seed" \
+  ./scripts/publish.sh --registry "$candidate"
+VALIDATE_BASE=origin/main ./scripts/validate.sh --registry "$candidate"
 ```
 
 Once consumers have the new pin, stop signing with the old one. Retain the

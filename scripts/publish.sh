@@ -65,7 +65,12 @@ fi
 "${build[@]}"
 
 : "${DORN_REGISTRY_SEED_FILE:?set DORN_REGISTRY_SEED_FILE to an authorized seed path outside the checkout}"
-"$dorn_index" sign --root "$work" --key /dev/fd/3 3< "$DORN_REGISTRY_SEED_FILE"
+if [[ -n ${DORN_REGISTRY_SEED_FILE_2:-} ]]; then
+    "$dorn_index" sign --root "$work" --key /dev/fd/3 --key /dev/fd/4 \
+        3< "$DORN_REGISTRY_SEED_FILE" 4< "$DORN_REGISTRY_SEED_FILE_2"
+else
+    "$dorn_index" sign --root "$work" --key /dev/fd/3 3< "$DORN_REGISTRY_SEED_FILE"
+fi
 "${verify[@]}"
 
 mkdir -p -- "$root/$index_dir"
