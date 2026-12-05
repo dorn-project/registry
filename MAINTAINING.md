@@ -16,8 +16,11 @@ merge-base of `HEAD` and local `origin/main`, when available. It extracts
 that immutable Git snapshot and checks both registries for rewritten or
 removed releases. Only a missing baseline or a registry's first snapshot
 skips its history check; an explicitly supplied ref that cannot be resolved
-is an error. PR validation fetches and uses the PR base SHA; validation
-after a push to main uses the previous main commit.
+is an error. PR validation fetches the base SHA and runs that commit's
+validator against the PR tree. It uses the PR validator only for bootstrap
+when the base has no scripts. Configure branch protection to require the
+`Validate registry / validate` check. Validation after a push to main
+uses the previous main commit.
 
 Signing and validation use pins from that baseline, never from the proposed
 checkout. When the baseline has no registry pins, set
