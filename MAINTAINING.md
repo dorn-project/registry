@@ -12,12 +12,13 @@ To set the publication baseline explicitly, run
 `VALIDATE_BASE=HEAD ./scripts/validate.sh` when validating edits against
 the snapshot at `HEAD`. For a committed batch, set `VALIDATE_BASE` to
 the prior published commit or ref in the tooling checkout instead. If unset,
-the validator uses the merge-base of `HEAD` and local `origin/main` from the
-candidate checkout. It extracts
-that immutable Git snapshot and checks both registries for rewritten or
+the validator uses the tooling checkout's `origin/main`, not any candidate ref.
+If the tooling checkout lacks an explicitly trusted full commit ID, the
+validator can fetch only that exact commit from the candidate checkout.
+It extracts that immutable Git snapshot and checks both registries for rewritten or
 removed releases. A trusted baseline is required even for a first publication.
 Only a registry's first signed snapshot skips its history check. If there is
-no merge-base, fetch the shared history or set `VALIDATE_BASE` explicitly.
+no local `origin/main`, fetch it in the tooling checkout or set `VALIDATE_BASE` explicitly.
 CI reads the baseline and candidate directly from stored Git blobs, so
 checkout filters and export attributes cannot change the bytes it validates.
 Local scripts read candidate working files so they include uncommitted edits,

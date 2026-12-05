@@ -100,7 +100,7 @@ if env -u VALIDATE_BASE "$fixture/scripts/validate.sh" >"$tmp/no-base.log" 2>&1;
     echo 'publish regression: validator accepted an unresolved baseline' >&2
     exit 1
 fi
-grep -F 'no trusted baseline: fetch origin/main with shared history or set VALIDATE_BASE to a trusted commit' "$tmp/no-base.log"
+grep -F 'no trusted baseline: fetch origin/main in the tooling checkout or set VALIDATE_BASE to a trusted commit' "$tmp/no-base.log"
 
 if [[ ${DORN_TEST_PINNED_BUILD:-0} == 1 ]]; then
     mkdir "$fixture/.cargo"
@@ -252,5 +252,20 @@ if git -C "$tooling" cat-file -e "$candidate_base^{commit}" 2>/dev/null; then
     echo 'publish regression: tooling unexpectedly has the candidate baseline'
     exit 1
 fi
-env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN "$tooling/scripts/validate.sh" --registry "$candidate"
-echo 'publish regression: trusted tooling read the implicit baseline from the candidate clone'
+env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE="$candidate_base" "$tooling/scripts/validate.sh" --registry "$candidate"
+echo 'publish regression: trusted tooling fetched the explicitly trusted OID from the candidate clone'
+
+cp "$tmp/rotation-keys/production/next.pin" "$candidate/keys/staging.pub"
+mkdir -p "$candidate/packages/legacy"
+cp "$candidate/$legacy_shard" "$candidate/packages/legacy/index.json"
+"$DORN_INDEX" sign --root "$candidate" --key "$tmp/next.seed"
+rm -- "$candidate/packages/legacy/index.json"
+git -C "$candidate" add -- keys git-index
+git -C "$candidate" commit -qm 'Candidate proposes a different signing key'
+git -C "$candidate" update-ref refs/remotes/origin/main HEAD
+if env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN "$tooling/scripts/validate.sh" --registry "$candidate" >"$tmp/candidate-ref.log" 2>&1; then
+    echo 'publish regression: validator trusted the candidate clone baseline ref' >&2
+    exit 1
+fi
+grep -F 'no valid signature from a pinned registry key' "$tmp/candidate-ref.log"
+echo 'publish regression: trusted tooling ignored the candidate origin/main pin set'

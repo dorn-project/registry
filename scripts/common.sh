@@ -17,24 +17,15 @@ if [[ ${use_published_main:-0} == 1 && -z ${VALIDATE_BASE:-} ]]; then
     VALIDATE_BASE=refs/remotes/origin/main
 fi
 
-base=
-base_repo=$tool_root
 if [[ -n ${VALIDATE_BASE:-} ]]; then
-    if ! base=$(git -C "$base_repo" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
+    if [[ $VALIDATE_BASE =~ ^[0-9a-f]{64}$ ]]; then
+        base=$VALIDATE_BASE
+    elif ! base=$(git --no-replace-objects -C "$tool_root" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then
         printf 'cannot resolve VALIDATE_BASE: %s\n' "$VALIDATE_BASE" >&2
         exit 1
     fi
-elif git -C "$root" rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null; then
-    base_repo=$root
-    base=$(git --no-replace-objects -C "$base_repo" merge-base HEAD refs/remotes/origin/main) || {
-        status=$?
-        if (( status != 1 )); then
-            exit "$status"
-        fi
-    }
-fi
-if [[ -z "$base" ]]; then
-    echo 'no trusted baseline: fetch origin/main with shared history or set VALIDATE_BASE to a trusted commit' >&2
+elif ! base=$(git --no-replace-objects -C "$tool_root" rev-parse --verify --quiet refs/remotes/origin/main); then
+    echo 'no trusted baseline: fetch origin/main in the tooling checkout or set VALIDATE_BASE to a trusted commit' >&2
     exit 1
 fi
 index_root=git-index
@@ -49,7 +40,18 @@ has_snapshot() {
 }
 
 previous="$tmp/previous"
-python3 "$tool_root/scripts/materialize-tree.py" "$base_repo" "$base" "$previous"
+if [[ "$root" == "$tool_root" ]]; then
+    python3 "$tool_root/scripts/materialize-tree.py" "$tool_root" "$base^{commit}" "$previous"
+elif ! python3 "$tool_root/scripts/materialize-tree.py" "$tool_root" "$base^{commit}" "$previous" 2>"$tmp/base.log"; then
+    git init -q --bare --object-format=sha256 "$tmp/base.git"
+    if ! git --no-replace-objects -C "$tmp/base.git" -c fetch.fsckObjects=true fetch \
+        --no-tags --no-write-fetch-head --no-recurse-submodules "$root" "$base"; then
+        cat "$tmp/base.log" >&2
+        exit 1
+    fi
+    previous="$tmp/previous-from-candidate"
+    python3 "$tool_root/scripts/materialize-tree.py" "$tmp/base.git" "$base^{commit}" "$previous"
+fi
 for prior in "$previous" "$previous/examples/golden"; do
     if has_snapshot "$prior"; then
         for required in "$prior/$manifest_path" "$prior/$signatures_path"; do
