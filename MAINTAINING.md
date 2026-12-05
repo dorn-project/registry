@@ -101,8 +101,9 @@ from the registry itself.
    available in the tooling checkout instead. It starts at sequence 1,
    otherwise advances by one, and defaults
    to current UTC issuance and the format's maximum 30-day validity window.
-   A still-valid, unchanged snapshot is a no-op only if it verifies under
-   both the baseline and candidate pin sets. When signing changed inputs,
+   An unchanged snapshot is a no-op only if it still passes all validation
+   pin checks, including approval and signatures for newly added pins.
+   When signing changed inputs,
    the publisher also checks the working manifest's signature with OpenSSL
    (3.x) and advances past its sequence even if it has not been committed.
    Set `DORN_REGISTRY_REFRESH=1` to renew intentionally. You may set
@@ -143,6 +144,7 @@ not changed. Then validate against the same trusted baseline.
 
 ```sh
 DORN_REGISTRY_REFRESH=1 \
+  DORN_REGISTRY_APPROVED_PINS=$(<"$key_dir/next.pin") \
   DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" \
   DORN_REGISTRY_SEED_FILE_2="$key_dir/next.seed" \
   ./scripts/publish.sh --registry "$candidate"

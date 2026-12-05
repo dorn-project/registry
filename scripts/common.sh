@@ -129,6 +129,66 @@ trust_args() {
     trusted=("${pin_args[@]}")
 }
 
+candidate_trust_args() {
+    registry_pin_args "$root/keys"
+    python3 - "${trusted[@]}" -- ${pin_args[@]+"${pin_args[@]}"} <<'PY'
+import os
+from pathlib import Path
+import re
+import sys
+
+def pin_set(args):
+    return {Path(path).read_bytes().rstrip(b"\r\n").decode("utf-8") for path in args[1::2]}
+
+args = sys.argv[1:]
+boundary = args.index("--")
+baseline = pin_set(args[:boundary])
+candidate = pin_set(args[boundary + 1:])
+approved = set(re.findall(r"[^,\s]+", os.environ.get("DORN_REGISTRY_APPROVED_PINS", "")))
+if candidate != baseline and (not approved or approved != candidate):
+    sys.exit("pin set change requires maintainer approval")
+PY
+    if [[ -z ${pin_args[0]:-} ]]; then
+        echo 'candidate has no production or staging pin' >&2
+        return 1
+    fi
+}
+
+verify_snapshot() {
+    local checkout=$1 identity=$2 prior=$3
+    shift 3
+    if has_snapshot "$prior"; then
+        set -- "$@" --previous "$prior"
+    fi
+    "$dorn_index" verify --root "$checkout" --registry "$identity" "$@"
+}
+
+verify_new_pin() {
+    local pin=$1 checkout=$2 identity=$3 old="$previous/keys/${1#"$root"/keys/}"
+    shift 3
+    if [[ ! -f "$pin" || -L "$pin" ]]; then
+        printf '%s: expected a regular verification pin\n' "$pin" >&2
+        return 1
+    fi
+    if [[ -f "$old" && ! -L "$old" ]] && cmp -s -- "$old" "$pin"; then
+        return
+    fi
+    printf 'checking overlap signature for %s\n' "${pin#"$root"/}"
+    "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$pin" "$@"
+}
+
+verify_candidate_pins() {
+    local checkout=$1 pin staging="$root/keys/staging.pub"
+    for pin in "${pin_paths[@]}"; do
+        verify_new_pin "$pin" "$checkout" "$registry" || return
+    done
+    if [[ "${pin_paths[0]}" != "$staging" ]] && [[ -e "$staging" || -L "$staging" ]]; then
+        verify_new_pin "$staging" "$checkout" "$registry" || return
+    fi
+    echo 'checking candidate final pin set'
+    "$dorn_index" verify --root "$checkout" --registry "$registry" "${pin_args[@]}"
+}
+
 copy_snapshot() {
     local source=$1 work=$2
     mkdir -p -- "$work"

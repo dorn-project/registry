@@ -127,13 +127,28 @@ if DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/validate.
     exit 1
 fi
 grep -F 'no valid signature from a pinned registry key' "$tmp/overlap.log"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+if DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/publish.sh" >"$tmp/publish-overlap.log" 2>&1; then
+    echo 'publish regression: publisher accepted an approved pin without its signature' >&2
+    exit 1
+fi
+grep -F 'checking overlap signature for keys/production/next.pin' "$tmp/publish-overlap.log"
+grep -F 'no valid signature from a pinned registry key' "$tmp/publish-overlap.log"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
 "$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
 status=0
 "$fixture/scripts/validate.sh" >"$tmp/bootstrap-extra.log" 2>&1 || status=$?
 test "$status" -eq 1
 grep -Fx 'pin set change requires maintainer approval' "$tmp/bootstrap-extra.log"
 echo 'publish regression: bootstrap rejected an extra overlap-signed pin without approval'
+if DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh" >"$tmp/publish-approval.log" 2>&1; then
+    echo 'publish regression: publisher accepted an unapproved pin set' >&2
+    exit 1
+fi
+grep -Fx 'pin set change requires maintainer approval' "$tmp/publish-approval.log"
+DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/publish.sh"
 DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/validate.sh"
+echo 'publish regression: publisher required both approval and the new pin signature'
 echo 'publish regression: new pin required an overlapping signature'
 
 export GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_EMAIL=test@example.test
@@ -148,18 +163,21 @@ fi
 grep -F 'checking candidate final pin set' "$tmp/retired.log"
 grep -F 'no valid signature from a pinned registry key' "$tmp/retired.log"
 before=$(git hash-object --no-filters "$manifest" "$signature")
-if "$fixture/scripts/publish.sh" >"$tmp/retired-publish.log" 2>&1; then
+if DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/publish.sh" >"$tmp/retired-publish.log" 2>&1; then
     echo 'publish regression: publisher accepted an unchanged snapshot signed only by a retired pin' >&2
     exit 1
 fi
-grep -F 'publication: signing seeds did not produce a signature trusted by the candidate final pin set' "$tmp/retired-publish.log"
+grep -F 'checking candidate final pin set' "$tmp/retired-publish.log"
+grep -F 'publication: signing seeds did not satisfy all candidate pin checks' "$tmp/retired-publish.log"
 test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
-DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
+DORN_REGISTRY_APPROVED_PINS="$next_pin" DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
 test "$before" != "$(git hash-object --no-filters "$manifest" "$signature")"
 DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/validate.sh"
 echo 'publish regression: retiring the signing pin requires a signature from a remaining pin'
 
 mv -- "$fixture/keys" "$tmp/rotation-keys"
+mkdir "$fixture/keys"
+cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 published="$tmp/published"
 git init -q --object-format=sha256 -b main "$published"
 git -C "$published" commit -q --allow-empty -m 'Empty published main'
@@ -180,8 +198,6 @@ git -C "$published" commit -qm 'Legacy shards without a signed snapshot'
 rm -- "$fixture/packages/legacy/index.json"
 env -u VALIDATE_BASE DORN_REGISTRY_REFRESH=1 "$fixture/scripts/publish.sh"
 cmp "$shards/legacy.json" "$published/${shards#"$fixture"/}/legacy.json"
-mkdir "$fixture/keys"
-cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
 echo 'publish regression: unsigned trusted baseline preserved its shard-only package'
 
@@ -216,7 +232,7 @@ echo 'publish regression: added pin required exact maintainer approval despite a
 
 rm -- "$fixture/keys/production/active.pin"
 env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN DORN_REGISTRY_REFRESH=1 \
-    DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
+    DORN_REGISTRY_APPROVED_PINS="$next_pin" DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
 env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main DORN_REGISTRY_APPROVED_PINS="$next_pin" "$fixture/scripts/validate.sh" |
     tee "$tmp/signed-base.log"
 test -z "$(grep -F 'production: baseline has no signed snapshot' "$tmp/signed-base.log" || :)"
