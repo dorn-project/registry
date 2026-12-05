@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+export DORN_INDEX
+DORN_INDEX=$(command -v -- "${DORN_INDEX:-dorn-index}")
+unset DORN_REGISTRY_REFRESH DORN_REGISTRY_SEQUENCE DORN_REGISTRY_ISSUED_AT DORN_REGISTRY_EXPIRES_AT
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+fixture="$tmp/registry"
+git init -q --object-format=sha256 "$fixture"
+GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test \
+    GIT_COMMITTER_EMAIL=test@example.test git -C "$fixture" commit -q --allow-empty -m 'Empty baseline'
+export VALIDATE_BASE=HEAD
+mkdir "$fixture/scripts"
+cp "$root/scripts/"{common.sh,publish.sh,signed-sequence.py} "$fixture/scripts/"
+export DORN_REGISTRY_SEED_FILE="$tmp/test.seed"
+"$DORN_INDEX" keygen --key "$DORN_REGISTRY_SEED_FILE" --public-key "$tmp/test.pin"
+export DORN_REGISTRY_BOOTSTRAP_PIN
+DORN_REGISTRY_BOOTSTRAP_PIN=$(<"$tmp/test.pin")
+
+add_package() {
+    python3 - "$root/examples/golden/packages/madler/zlib/index.json" "$fixture/packages/$1" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+source, target = map(Path, sys.argv[1:])
+shard = json.loads(source.read_bytes())
+shard["name"] = target.name
+target.mkdir(parents=True)
+(target / "index.json").write_text(json.dumps(shard, sort_keys=True, separators=(",", ":")) + "\n")
+PY
+}
+
+add_package first
+"$fixture/scripts/publish.sh"
+manifest=("$fixture"/index/*/manifest.json)
+cp "$manifest" "$tmp/first.json"
+add_package second
+if DORN_REGISTRY_SEQUENCE=1 "$fixture/scripts/publish.sh" >"$tmp/reuse.log" 2>&1; then
+    echo 'publish regression: reused a signed sequence' >&2
+    exit 1
+fi
+grep -F 'publication: sequence must be at least 2' "$tmp/reuse.log"
+cmp "$tmp/first.json" "$manifest"
+"$fixture/scripts/publish.sh"
+python3 - "$tmp/first.json" "$manifest" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+first, second = (json.loads(Path(path).read_bytes()) for path in sys.argv[1:])
+assert first["sequence"] == 1 and second["sequence"] == 2
+assert set(first["packages"]) == {"first"}
+assert set(second["packages"]) == {"first", "second"}
+PY
+signature="${manifest%/*}/manifest.sig.json"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+"$fixture/scripts/publish.sh"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
+echo 'publish regression: changed candidate advanced the sequence; unchanged rerun was byte-identical'

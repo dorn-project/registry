@@ -28,10 +28,22 @@ if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
     exit 0
 fi
 
-sequence=${DORN_REGISTRY_SEQUENCE:-$sequence}
+manifest="$work/index/v2/manifest.json"
+signatures="$work/index/v2/manifest.sig.json"
+observed=$(python3 "$root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$tmp" "${trusted[@]}")
+if [[ -n "$observed" ]] && (( observed >= sequence )); then
+    sequence=$((observed + 1))
+fi
+if [[ -n ${DORN_REGISTRY_SEQUENCE:-} ]]; then
+    if [[ ! $DORN_REGISTRY_SEQUENCE =~ ^[1-9][0-9]{0,15}$ ]] || (( DORN_REGISTRY_SEQUENCE < sequence )); then
+        printf 'publication: sequence must be at least %s\n' "$sequence" >&2
+        exit 1
+    fi
+    sequence=$DORN_REGISTRY_SEQUENCE
+fi
 issued=${DORN_REGISTRY_ISSUED_AT:-$(date -u +%s)}
 expires=${DORN_REGISTRY_EXPIRES_AT:-$((issued + 30 * 86400))}
-rm -f -- "$work/index/v2/manifest.json" "$work/index/v2/manifest.sig.json"
+rm -f -- "$manifest" "$signatures"
 build=("$dorn_index" build --root "$work" --registry "$registry"
     --sequence "$sequence" --issued-at "$issued" --expires-at "$expires")
 if has_snapshot "$previous"; then

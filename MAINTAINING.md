@@ -83,10 +83,13 @@ from the registry itself.
    The publisher reads the previous snapshot from `VALIDATE_BASE` (default
    `HEAD`). It starts at sequence 1, otherwise advances by one, and defaults
    to current UTC issuance and the format's maximum 30-day validity window.
-   A still-valid, unchanged snapshot is a no-op. Set
-   `DORN_REGISTRY_REFRESH=1` to renew intentionally, or set
-   `DORN_REGISTRY_SEQUENCE`, `DORN_REGISTRY_ISSUED_AT` or
-   `DORN_REGISTRY_EXPIRES_AT` explicitly (timestamps are UTC Unix seconds).
+   A still-valid, unchanged snapshot is a no-op. When signing changed inputs,
+   the publisher also checks the working manifest's signature with OpenSSL
+   (3.x) and advances past its sequence even if it has not been committed.
+   Set `DORN_REGISTRY_REFRESH=1` to renew intentionally. You may set
+   `DORN_REGISTRY_SEQUENCE` above both the published and working signed
+   sequences, or set `DORN_REGISTRY_ISSUED_AT` and
+   `DORN_REGISTRY_EXPIRES_AT` explicitly (UTC Unix seconds).
    An expired snapshot must be renewed. For existing imports that contain
    only generated shards, the publisher and validator stage those same bytes
    as authoring inputs in a temporary directory; neither edits `packages/`
