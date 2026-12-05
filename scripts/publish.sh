@@ -65,9 +65,7 @@ fi
 "${build[@]}"
 
 : "${DORN_REGISTRY_SEED_FILE:?set DORN_REGISTRY_SEED_FILE to an authorized seed path outside the checkout}"
-exec {signing_fd}< "$DORN_REGISTRY_SEED_FILE"
-"$dorn_index" sign --root "$work" --key "/dev/fd/$signing_fd"
-exec {signing_fd}<&-
+"$dorn_index" sign --root "$work" --key /dev/fd/3 3< "$DORN_REGISTRY_SEED_FILE"
 "${verify[@]}"
 
 mkdir -p -- "$root/$index_dir"

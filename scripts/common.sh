@@ -80,11 +80,11 @@ trust_args() {
         return 1
     fi
     local pins=("$previous"/keys/production/*.pin)
-    if (( ${#pins[@]} == 0 )) &&
+    if [[ -z ${pins[0]:-} ]] &&
         [[ -e "$previous/keys/staging.pub" || -L "$previous/keys/staging.pub" ]]; then
         pins=("$previous/keys/staging.pub")
     fi
-    if (( ${#pins[@]} == 0 )); then
+    if [[ -z ${pins[0]:-} ]]; then
         if [[ -z ${DORN_REGISTRY_BOOTSTRAP_PIN:-} ]]; then
             echo 'production: no baseline pins; set DORN_REGISTRY_BOOTSTRAP_PIN out of band' >&2
             return 1

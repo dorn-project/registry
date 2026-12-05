@@ -38,7 +38,7 @@ if [[ -L "$keys" || -L "$keys/production" ||
 fi
 keys_changed=0
 if [[ -d "$keys" && -d "$previous/keys" ]]; then
-    diff -qr --no-dereference "$previous/keys" "$keys" >/dev/null || {
+    git -C "$tool_root" diff --no-index --no-ext-diff --no-textconv --quiet -- "$previous/keys" "$keys" || {
         status=$?
         (( status == 1 )) || exit "$status"
         keys_changed=1
@@ -67,7 +67,7 @@ if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] 
     validate "$root" production "$registry" "$previous" "${trusted[@]}"
     if (( keys_changed )); then
         production_pins=("$keys"/production/*.pin)
-        if (( ${#production_pins[@]} == 0 )); then
+        if [[ -z ${production_pins[0]:-} ]]; then
             production_pins=("$keys/staging.pub")
         fi
         final_pins=()
