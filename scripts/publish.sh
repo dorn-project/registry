@@ -28,16 +28,23 @@ if has_snapshot "$previous"; then
     verify+=(--previous "$previous")
 fi
 
-if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
-      -z ${DORN_REGISTRY_ISSUED_AT:-} && -z ${DORN_REGISTRY_EXPIRES_AT:-} ]] &&
-    "${verify[@]}" >"$tmp/no-op.log" 2>&1; then
-    remove_withdrawn_shards
-    echo 'publication: signed snapshot unchanged'
-    exit 0
-fi
-
 manifest="$work/$manifest_path"
 signatures="$work/$signatures_path"
+issued=${DORN_REGISTRY_ISSUED_AT:-$(date -u +%s)}
+expires=${DORN_REGISTRY_EXPIRES_AT:-$((issued + 30 * 86400))}
+if "${verify[@]}" >"$tmp/no-op.log" 2>&1; then
+    fields=$(manifest_fields "$manifest")
+    read -r working_sequence working_issued working_expires <<< "$fields"
+    if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
+          -z ${DORN_REGISTRY_ISSUED_AT:-} && -z ${DORN_REGISTRY_EXPIRES_AT:-} ]] ||
+       [[ ${DORN_REGISTRY_SEQUENCE:-} == "$working_sequence" &&
+          $issued == "$working_issued" && $expires == "$working_expires" ]]; then
+        remove_withdrawn_shards
+        echo 'publication: signed snapshot unchanged'
+        exit 0
+    fi
+fi
+
 observed=$(python3 "$root/scripts/signed-sequence.py" "$manifest" "$signatures" "$registry" "$snapshot_format" "$tmp" "${trusted[@]}")
 if [[ -n "$observed" ]] && (( observed >= sequence )); then
     sequence=$((observed + 1))
@@ -49,8 +56,6 @@ if [[ -n ${DORN_REGISTRY_SEQUENCE:-} ]]; then
     fi
     sequence=$DORN_REGISTRY_SEQUENCE
 fi
-issued=${DORN_REGISTRY_ISSUED_AT:-$(date -u +%s)}
-expires=${DORN_REGISTRY_EXPIRES_AT:-$((issued + 30 * 86400))}
 rm -f -- "$manifest" "$signatures"
 build=("$dorn_index" build --root "$work" --registry "$registry"
     --sequence "$sequence" --issued-at "$issued" --expires-at "$expires")

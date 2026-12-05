@@ -36,11 +36,20 @@ PY
 }
 
 add_package first
-"$fixture/scripts/publish.sh"
+issued=$(date -u +%s)
+expires=$((issued + 30 * 86400))
+first_publish=(env DORN_REGISTRY_SEQUENCE=1 DORN_REGISTRY_ISSUED_AT="$issued"
+    DORN_REGISTRY_EXPIRES_AT="$expires" "$fixture/scripts/publish.sh")
+"${first_publish[@]}"
 manifest=("$fixture"/git-index/*/manifest.json)
+signature="${manifest%/*}/manifest.sig.json"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+env -u DORN_REGISTRY_SEED_FILE "${first_publish[@]}"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
+echo 'publish regression: identical explicit sequence and timestamps were a byte-identical no-op'
 cp "$manifest" "$tmp/first.json"
 add_package second
-if DORN_REGISTRY_SEQUENCE=1 "$fixture/scripts/publish.sh" >"$tmp/reuse.log" 2>&1; then
+if "${first_publish[@]}" >"$tmp/reuse.log" 2>&1; then
     echo 'publish regression: reused a signed sequence' >&2
     exit 1
 fi
@@ -57,7 +66,6 @@ assert first["sequence"] == 1 and second["sequence"] == 2
 assert set(first["packages"]) == {"first"}
 assert set(second["packages"]) == {"first", "second"}
 PY
-signature="${manifest%/*}/manifest.sig.json"
 before=$(git hash-object --no-filters "$manifest" "$signature")
 "$fixture/scripts/publish.sh"
 test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
