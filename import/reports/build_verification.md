@@ -1,20 +1,27 @@
-# Linux Build Verification Report (Dorn)
+# Linux Build Verification Report
 
-- **Total standalone packages build-tested on Linux:** 612
-- **Passed (`dorn publish` + `dorn install`):** 447 (73.0%)
-- **Failed:** 165
-- **New Batch 3 packages published (100% build-verified):** 183
-- **Pre-existing `main` packages yanked (`yanked: true`):** 110 (273 releases, including `lz4`, `libuv`, `enet`, `clipper`, `ada`)
-- **New failing packages quarantined (not published):** 55
-- **New unverified packages with external deps quarantined (not published):** 164
+Verified with `dorn publish` + `dorn install` (`CMAKE_POLICY_VERSION_MINIMUM=3.5`).
 
-## Failure Breakdown
+- **Standalone packages tested:** 612 (447 passed / 165 failed — **73.0%**)
+- **Pre-existing dependency-bearing packages tested (topological):** 29 (21 passed / 8 failed; 248 unresolvable due to missing/yanked deps)
+- **Total non-yanked Linux-build-verified packages on branch:** **468** (447 standalone + 21 dependency-bearing)
+- **Total yanked pre-existing packages:** 366 (110 standalone failures + 256 dependency-bearing failures/unresolvable)
+- **Quarantined new failing packages (not published):** 0
+- **Quarantined new unverified dependency packages (not published):** 0
 
-| Category | Count |
-| --- | ---: |
-| `build_error` | 96 |
-| `missing_or_failed_configure` | 38 |
-| `patch_failed` | 20 |
-| `missing_cmakelists` | 9 |
-| `download_error` | 1 |
-| `publish_failed` | 1 |
+## Verified Dependency-Bearing Packages (21)
+
+`btoon`, `continuable`, `daw-utf-range`, `ebml`, `hdrhistogram-c`, `knncolle`, `knncolle-annoy`, `knncolle-hnsw`, `knncolle-kmknn`, `libdvdnav`, `libdvdread`, `libid3tag`, `libspatialindex`, `libxdf`, `ltla-cppkmeans`, `ltla-powerit`, `ltla-subpar`, `matajoh-libnpy`, `ms-ifc-sdk`, `neko-event`, `osmanip`
+
+## Dependency-Bearing Build Failures (8)
+
+| Package | Version | Ecosystem | Backend | Error |
+| --- | --- | --- | --- | --- |
+| `capnproto` | `1.1.0` | xmake | cmake | build failed: error: invalid, duplicate, or unsupported artifact path: "/tmp/upstream/dep-verify/cache/build/3a4831467b2 |
+| `d3d12-memory-allocator` | `3.3.0` | vcpkg | cmake | build failed: compilation terminated. \| ninja: build stopped: subcommand failed. \|   hint: re-run with `-v` or inspect |
+| `jpegoptim` | `1.4.6` | spack | autotools | build failed: make: *** Waiting for unfinished jobs.... \| make: *** [<builtin>: misc.o] Error 1 \|   hint: re-run with  |
+| `libgcrypt` | `1.10.0` | xmake | autotools | build failed: configure: error: libgpg-error is needed. \|                 See ftp://ftp.gnupg.org/gcrypt/libgpg-error/  |
+| `libmo_unpack` | `3.1.2` | spack | cmake | build failed: [17/20] Building C object src/CMakeFiles/mo_unpack.dir/wgdos_pack.c.o \| ninja: build stopped: subcommand  |
+| `libpipeline` | `1.5.7` | spack | autotools | build failed: error: invalid, duplicate, or unsupported artifact path: "/tmp/upstream/dep-verify/cache/build/4c914c5c735 |
+| `lunasvg` | `3.5.0` | conan | cmake | build failed: error: install conflicts at ["/tmp/upstream/dep-verify/consumer/lunasvg/prefix/include/plutovg/plutovg.h", |
+| `mbits-utfconv` | `1.0.4` | conan | cmake | build failed:  \| -- Configuring incomplete, errors occurred! \|   hint: re-run with `-v` or inspect `dorn-*.log` in the |
