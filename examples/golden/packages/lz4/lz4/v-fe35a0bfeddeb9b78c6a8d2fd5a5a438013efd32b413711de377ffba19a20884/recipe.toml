@@ -38,3 +38,8 @@ to = "include/lz4file.h"
 [[install]]
 from = "lib/LICENSE"
 to = "share/lz4/copyright"
+
+# The bundled xxHash notice is in its header, not lib/LICENSE.
+[[install]]
+from = "lib/xxhash.h"
+to = "share/lz4/licenses/xxhash.h"
