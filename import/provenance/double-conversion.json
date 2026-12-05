@@ -1,0 +1,37 @@
+{
+  "name": "double-conversion",
+  "versions": {
+    "3.3.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/double-conversion/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "double-conversion",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/double-conversion/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "3.4.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/double-conversion/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "double-conversion",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/double-conversion/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "name": "gdal",
+  "versions": {
+    "3.12.2": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gdal/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gdal",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gdal/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "3.12.3": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gdal/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gdal",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gdal/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "3.13.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gdal/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gdal",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gdal/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "3.13.2": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gdal/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gdal",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gdal/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "3.13.3": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gdal/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gdal",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gdal/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

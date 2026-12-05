@@ -1,0 +1,85 @@
+{
+  "name": "cmark",
+  "versions": {
+    "0.28.2": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cmark",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.28.3": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cmark",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.29.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cmark",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.31.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cmark",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.31.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cmark",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cmark/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

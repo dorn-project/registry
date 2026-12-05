@@ -1,0 +1,85 @@
+{
+  "name": "capnproto",
+  "versions": {
+    "0.7.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/c/capnproto/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "capnproto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/c/capnproto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "0.8.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/c/capnproto/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "capnproto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/c/capnproto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "0.9.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/c/capnproto/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "capnproto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/c/capnproto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.0.2": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/c/capnproto/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "capnproto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/c/capnproto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.1.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/c/capnproto/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "capnproto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/c/capnproto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

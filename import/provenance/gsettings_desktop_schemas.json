@@ -1,0 +1,53 @@
+{
+  "name": "gsettings_desktop_schemas",
+  "versions": {
+    "3.37.2": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "gsettings_desktop_schemas",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.37.92": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "gsettings_desktop_schemas",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.38.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "gsettings_desktop_schemas",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/gsettings_desktop_schemas/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

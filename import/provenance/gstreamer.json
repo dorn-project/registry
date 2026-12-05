@@ -1,0 +1,85 @@
+{
+  "name": "gstreamer",
+  "versions": {
+    "1.18.4": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gstreamer/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gstreamer",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gstreamer/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.19.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gstreamer/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gstreamer",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gstreamer/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.19.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/gstreamer/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "gstreamer",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/gstreamer/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.24.2": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gstreamer/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gstreamer",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gstreamer/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.29.2": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/g/gstreamer/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "gstreamer",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/g/gstreamer/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

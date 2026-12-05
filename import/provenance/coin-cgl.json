@@ -1,0 +1,112 @@
+{
+  "name": "coin-cgl",
+  "versions": {
+    "0.60.10": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cgl",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.60.3": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/coin-cgl/all/conanfile.py",
+      "selection_reason": "selected conan (score 75, backend autotools) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "coin-cgl",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/coin-cgl/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cgl",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.60.6": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/coin-cgl/all/conanfile.py",
+      "selection_reason": "selected conan (score 75, backend autotools) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "coin-cgl",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/coin-cgl/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cgl",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.60.7": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/coin-cgl/all/conanfile.py",
+      "selection_reason": "selected conan (score 75, backend autotools) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "coin-cgl",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/coin-cgl/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cgl",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.60.8": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "cgl",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/cgl/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}
