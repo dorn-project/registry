@@ -96,8 +96,34 @@ check_pin_dirs() {
     fi
 }
 
+canonical_pin_file() {
+    local pin=$1 canonical
+    if [[ ! -f "$pin" || -L "$pin" ]]; then
+        printf '%s: expected a regular verification pin\n' "$pin" >&2
+        return 1
+    fi
+    canonical=$(mktemp "$tmp/pin.XXXXXX") || return
+    python3 - "$pin" >"$canonical" <<'PY' || return
+import base64
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+pin = path.read_text(encoding="utf-8").strip()
+prefix, _, encoded = pin.partition(":")
+try:
+    raw = base64.b64decode(encoded, validate=True)
+    if prefix != "ed25519" or len(raw) != 32 or base64.b64encode(raw).decode("ascii") != encoded:
+        raise ValueError
+except ValueError:
+    sys.exit(f"{path}: expected a canonical Ed25519 pin")
+print(pin)
+PY
+    printf '%s\n' "$canonical"
+}
+
 registry_pin_args() {
-    local keys=$1 pin
+    local keys=$1 pin canonical
     check_pin_dirs "$keys"
     pin_paths=("$keys"/production/*.pin)
     if [[ -z ${pin_paths[0]:-} ]] &&
@@ -107,16 +133,14 @@ registry_pin_args() {
     pin_args=()
     if [[ -n ${pin_paths[0]:-} ]]; then
         for pin in "${pin_paths[@]}"; do
-            if [[ ! -f "$pin" || -L "$pin" ]]; then
-                printf '%s: expected a regular verification pin\n' "$pin" >&2
-                return 1
-            fi
-            pin_args+=(--trusted-key "$pin")
+            canonical=$(canonical_pin_file "$pin") || return
+            pin_args+=(--trusted-key "$canonical")
         done
     fi
 }
 
 trust_args() {
+    local canonical
     registry_pin_args "$previous/keys"
     if [[ -z ${pin_args[0]:-} ]]; then
         if [[ -z ${DORN_REGISTRY_BOOTSTRAP_PIN:-} ]]; then
@@ -124,7 +148,8 @@ trust_args() {
             return 1
         fi
         printf '%s\n' "$DORN_REGISTRY_BOOTSTRAP_PIN" >"$tmp/bootstrap.pin"
-        pin_args=(--trusted-key "$tmp/bootstrap.pin")
+        canonical=$(canonical_pin_file "$tmp/bootstrap.pin") || return
+        pin_args=(--trusted-key "$canonical")
     fi
     trusted=("${pin_args[@]}")
 }
@@ -138,7 +163,7 @@ import re
 import sys
 
 def pin_set(args):
-    return {Path(path).read_bytes().rstrip(b"\r\n").decode("utf-8") for path in args[1::2]}
+    return {Path(path).read_text(encoding="utf-8").strip() for path in args[1::2]}
 
 args = sys.argv[1:]
 boundary = args.index("--")
@@ -165,16 +190,17 @@ verify_snapshot() {
 
 verify_new_pin() {
     local pin=$1 checkout=$2 identity=$3 old="$previous/keys/${1#"$root"/keys/}"
+    local canonical canonical_old
     shift 3
-    if [[ ! -f "$pin" || -L "$pin" ]]; then
-        printf '%s: expected a regular verification pin\n' "$pin" >&2
-        return 1
-    fi
-    if [[ -f "$old" && ! -L "$old" ]] && cmp -s -- "$old" "$pin"; then
-        return
+    canonical=$(canonical_pin_file "$pin") || return
+    if [[ -f "$old" && ! -L "$old" ]]; then
+        canonical_old=$(canonical_pin_file "$old") || return
+        if cmp -s -- "$canonical_old" "$canonical"; then
+            return
+        fi
     fi
     printf 'checking overlap signature for %s\n' "${pin#"$root"/}"
-    "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$pin" "$@"
+    "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$canonical" "$@"
 }
 
 verify_candidate_pins() {

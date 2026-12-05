@@ -146,7 +146,8 @@ if DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh" >"$t
     exit 1
 fi
 grep -Fx 'pin set change requires maintainer approval' "$tmp/publish-approval.log"
-DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/publish.sh"
+DORN_REGISTRY_BOOTSTRAP_PIN=$' \t'"$DORN_REGISTRY_BOOTSTRAP_PIN"$'\r\n' \
+    DORN_REGISTRY_APPROVED_PINS=$'\t'"$bootstrap_approval"$'\r\n' "$fixture/scripts/publish.sh"
 DORN_REGISTRY_APPROVED_PINS="$bootstrap_approval" "$fixture/scripts/validate.sh"
 echo 'publish regression: publisher required both approval and the new pin signature'
 echo 'publish regression: new pin required an overlapping signature'
@@ -285,3 +286,18 @@ if env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN "$tooling/scripts/validat
 fi
 grep -F 'no valid signature from a pinned registry key' "$tmp/candidate-ref.log"
 echo 'publish regression: trusted tooling ignored the candidate origin/main pin set'
+
+git -C "$fixture" add -- keys git-index
+git -C "$fixture" commit -qm 'Published production rotation with staging pin retained'
+export DORN_REGISTRY_SEED_FILE="$tmp/next.seed"
+DORN_REGISTRY_REFRESH=1 "$fixture/scripts/publish.sh"
+"$fixture/scripts/validate.sh"
+rm -- "$fixture/keys/staging.pub"
+git -C "$fixture" -c core.autocrlf=true checkout-index -- keys/staging.pub
+cmp "$fixture/keys/staging.pub" <(printf '%s\r\n' "$DORN_REGISTRY_BOOTSTRAP_PIN")
+printf ' \t%s\r\n' "$next_pin" >"$fixture/keys/production/next.pin"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+"$fixture/scripts/validate.sh"
+"$fixture/scripts/publish.sh"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
+echo 'publish regression: CRLF on the retained staging pin did not require a staging signature'

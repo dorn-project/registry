@@ -59,6 +59,7 @@ if [[ ! -e "$golden_pin" ]] && ! has_snapshot "$previous/examples/golden"; then
     golden_pin="$tmp/golden-test.pin"
     printf '%s\n' 'ed25519:GX9rI+FshTLGq8g4+s1ep4m+DHaykgM0A5v6iz02jWE=' >"$golden_pin"
 fi
+golden_pin=$(canonical_pin_file "$golden_pin")
 validate "$root/examples/golden" golden https://golden.example.test/registry \
     "$previous/examples/golden" --trusted-key "$golden_pin" --now 1735689600
 if (( keys_changed )) && [[ -e "$keys/golden-test.pin" || -L "$keys/golden-test.pin" ||
