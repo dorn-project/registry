@@ -97,7 +97,8 @@ from the registry itself.
    available in the tooling checkout instead. It starts at sequence 1,
    otherwise advances by one, and defaults
    to current UTC issuance and the format's maximum 30-day validity window.
-   A still-valid, unchanged snapshot is a no-op. When signing changed inputs,
+   A still-valid, unchanged snapshot is a no-op only if it verifies under
+   both the baseline and candidate pin sets. When signing changed inputs,
    the publisher also checks the working manifest's signature with OpenSSL
    (3.x) and advances past its sequence even if it has not been committed.
    Set `DORN_REGISTRY_REFRESH=1` to renew intentionally. You may set

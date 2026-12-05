@@ -82,33 +82,47 @@ fi
 
 registry=https://github.com/dorn-project/registry
 
-trust_args() {
-    local pin
-    if [[ -L "$previous/keys" || -L "$previous/keys/production" ]]; then
-        echo 'production: baseline pin directories must not be symlinks' >&2
+check_pin_dirs() {
+    local keys=$1
+    if [[ -L "$keys" || -L "$keys/production" ||
+          ( -e "$keys" && ! -d "$keys" ) ||
+          ( -e "$keys/production" && ! -d "$keys/production" ) ]]; then
+        printf '%s: pin directories must be real directories\n' "$keys" >&2
         return 1
     fi
-    local pins=("$previous"/keys/production/*.pin)
-    if [[ -z ${pins[0]:-} ]] &&
-        [[ -e "$previous/keys/staging.pub" || -L "$previous/keys/staging.pub" ]]; then
-        pins=("$previous/keys/staging.pub")
+}
+
+registry_pin_args() {
+    local keys=$1 pin
+    check_pin_dirs "$keys"
+    pin_paths=("$keys"/production/*.pin)
+    if [[ -z ${pin_paths[0]:-} ]] &&
+        [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
+        pin_paths=("$keys/staging.pub")
     fi
-    if [[ -z ${pins[0]:-} ]]; then
+    pin_args=()
+    if [[ -n ${pin_paths[0]:-} ]]; then
+        for pin in "${pin_paths[@]}"; do
+            if [[ ! -f "$pin" || -L "$pin" ]]; then
+                printf '%s: expected a regular verification pin\n' "$pin" >&2
+                return 1
+            fi
+            pin_args+=(--trusted-key "$pin")
+        done
+    fi
+}
+
+trust_args() {
+    registry_pin_args "$previous/keys"
+    if [[ -z ${pin_args[0]:-} ]]; then
         if [[ -z ${DORN_REGISTRY_BOOTSTRAP_PIN:-} ]]; then
             echo 'production: no baseline pins; set DORN_REGISTRY_BOOTSTRAP_PIN out of band' >&2
             return 1
         fi
         printf '%s\n' "$DORN_REGISTRY_BOOTSTRAP_PIN" >"$tmp/bootstrap.pin"
-        pins=("$tmp/bootstrap.pin")
+        pin_args=(--trusted-key "$tmp/bootstrap.pin")
     fi
-    trusted=()
-    for pin in "${pins[@]}"; do
-        if [[ ! -f "$pin" || -L "$pin" ]]; then
-            printf '%s: expected a regular verification pin\n' "$pin" >&2
-            return 1
-        fi
-        trusted+=(--trusted-key "$pin")
-    done
+    trusted=("${pin_args[@]}")
 }
 
 copy_snapshot() {

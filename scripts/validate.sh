@@ -30,12 +30,7 @@ validate() {
 }
 
 keys="$root/keys"
-if [[ -L "$keys" || -L "$keys/production" ||
-      ( -e "$keys" && ! -d "$keys" ) ||
-      ( -e "$keys/production" && ! -d "$keys/production" ) ]]; then
-    echo 'candidate key directories must be real directories' >&2
-    exit 1
-fi
+check_pin_dirs "$keys"
 keys_changed=0
 if [[ -d "$keys" && -d "$previous/keys" ]]; then
     git -C "$tool_root" diff --no-index --no-ext-diff --no-textconv --quiet -- "$previous/keys" "$keys" || {
@@ -66,21 +61,20 @@ if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] 
     trust_args
     validate "$root" production "$registry" "$previous" "${trusted[@]}"
     if (( keys_changed )); then
-        production_pins=("$keys"/production/*.pin)
-        if [[ -z ${production_pins[0]:-} ]]; then
-            production_pins=("$keys/staging.pub")
+        registry_pin_args "$keys"
+        if [[ -z ${pin_args[0]:-} ]]; then
+            echo 'candidate has no production or staging pin' >&2
+            exit 1
         fi
-        final_pins=()
-        for pin in "${production_pins[@]}"; do
+        for pin in "${pin_paths[@]}"; do
             verify_new_pin "$pin" "$tmp/production" "$registry"
-            final_pins+=(--trusted-key "$pin")
         done
-        if [[ "${production_pins[0]}" != "$keys/staging.pub" ]] &&
+        if [[ "${pin_paths[0]}" != "$keys/staging.pub" ]] &&
            [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
             verify_new_pin "$keys/staging.pub" "$tmp/production" "$registry"
         fi
         echo 'checking candidate final pin set'
-        "$dorn_index" verify --root "$tmp/production" --registry "$registry" "${final_pins[@]}"
+        "$dorn_index" verify --root "$tmp/production" --registry "$registry" "${pin_args[@]}"
     fi
 else
     echo 'production: no snapshot or package inputs yet'

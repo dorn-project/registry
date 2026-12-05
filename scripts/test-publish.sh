@@ -137,10 +137,19 @@ if "$fixture/scripts/validate.sh" >"$tmp/retired.log" 2>&1; then
 fi
 grep -F 'checking candidate final pin set' "$tmp/retired.log"
 grep -F 'no valid signature from a pinned registry key' "$tmp/retired.log"
-"$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
+before=$(git hash-object --no-filters "$manifest" "$signature")
+if "$fixture/scripts/publish.sh" >"$tmp/retired-publish.log" 2>&1; then
+    echo 'publish regression: publisher accepted an unchanged snapshot signed only by a retired pin' >&2
+    exit 1
+fi
+grep -F 'publication: signing seeds did not produce a signature trusted by the candidate final pin set' "$tmp/retired-publish.log"
+test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
+DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
+test "$before" != "$(git hash-object --no-filters "$manifest" "$signature")"
 "$fixture/scripts/validate.sh"
 echo 'publish regression: retiring the signing pin requires a signature from a remaining pin'
 
+mv -- "$fixture/keys" "$tmp/rotation-keys"
 published="$tmp/published"
 git init -q --object-format=sha256 -b main "$published"
 git -C "$published" commit -q --allow-empty -m 'Empty published main'
@@ -152,7 +161,6 @@ env -u VALIDATE_BASE "$fixture/scripts/publish.sh"
 test ! -e "$shards/first.json"
 echo 'publish regression: local draft commit did not become the published baseline'
 
-mv -- "$fixture/keys" "$tmp/rotation-keys"
 add_package legacy
 env -u VALIDATE_BASE "$fixture/scripts/publish.sh"
 mkdir -p "$published/${shards#"$fixture"/}"

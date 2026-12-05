@@ -4,6 +4,14 @@ use_published_main=1
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
 trust_args
+registry_pin_args "$root/keys"
+if [[ -z ${pin_args[0]:-} ]]; then
+    if [[ ${trusted[1]} != "$tmp/bootstrap.pin" ]]; then
+        echo 'publication: candidate has no production or staging pin' >&2
+        exit 1
+    fi
+    pin_args=("${trusted[@]}")
+fi
 work="$tmp/candidate"
 copy_snapshot "$root" "$work"
 import_shards "$work" >"$tmp/withdrawn"
@@ -16,6 +24,7 @@ remove_withdrawn_shards() {
 }
 
 verify=("$dorn_index" verify --root "$work" --registry "$registry" "${trusted[@]}")
+verify_final=("$dorn_index" verify --root "$work" --registry "$registry" "${pin_args[@]}")
 sequence=1
 if has_snapshot "$previous"; then
     fields=$(manifest_fields "$previous/$manifest_path")
@@ -28,7 +37,7 @@ manifest="$work/$manifest_path"
 signatures="$work/$signatures_path"
 issued=${DORN_REGISTRY_ISSUED_AT:-$(date -u +%s)}
 expires=${DORN_REGISTRY_EXPIRES_AT:-$((issued + 30 * 86400))}
-if "${verify[@]}" >"$tmp/no-op.log" 2>&1; then
+if "${verify[@]}" >"$tmp/no-op.log" 2>&1 && "${verify_final[@]}" >>"$tmp/no-op.log" 2>&1; then
     fields=$(manifest_fields "$manifest")
     read -r working_sequence working_issued working_expires <<< "$fields"
     if [[ ${DORN_REGISTRY_REFRESH:-0} == 0 && -z ${DORN_REGISTRY_SEQUENCE:-} &&
@@ -68,6 +77,10 @@ else
     "$dorn_index" sign --root "$work" --key /dev/fd/3 3< "$DORN_REGISTRY_SEED_FILE"
 fi
 "${verify[@]}"
+if ! "${verify_final[@]}"; then
+    echo 'publication: signing seeds did not produce a signature trusted by the candidate final pin set' >&2
+    exit 1
+fi
 
 mkdir -p -- "$root/$index_dir"
 cp -a -- "$work/$index_dir/." "$root/$index_dir/"
