@@ -109,3 +109,15 @@ grep -F 'no valid signature from a pinned registry key' "$tmp/overlap.log"
 "$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
 "$fixture/scripts/validate.sh"
 echo 'publish regression: new pin required an overlapping signature'
+
+published="$tmp/published"
+git init -q --object-format=sha256 -b main "$published"
+export GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_EMAIL=test@example.test
+git -C "$published" commit -q --allow-empty -m 'Empty published main'
+git -C "$fixture" remote add origin "$published"
+git -C "$fixture" add -- git-index packages
+git -C "$fixture" commit -qm 'Unpublished draft snapshot'
+rm -- "$fixture/packages/first/index.json"
+env -u VALIDATE_BASE "$fixture/scripts/publish.sh"
+test ! -e "$shards/first.json"
+echo 'publish regression: local draft commit did not become the published baseline'

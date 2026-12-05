@@ -12,6 +12,11 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
+if [[ ${use_published_main:-0} == 1 && -z ${VALIDATE_BASE:-} ]]; then
+    git -C "$tool_root" fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+    VALIDATE_BASE=refs/remotes/origin/main
+fi
+
 base=
 if [[ -n ${VALIDATE_BASE:-} ]]; then
     if ! base=$(git -C "$tool_root" rev-parse --verify --end-of-options "${VALIDATE_BASE}^{commit}"); then

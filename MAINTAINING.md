@@ -87,8 +87,11 @@ from the registry itself.
      ./scripts/publish.sh --registry "$candidate"
    ```
 
-   The publisher reads the previous snapshot from `VALIDATE_BASE` (default
-   `HEAD`). It starts at sequence 1, otherwise advances by one, and defaults
+   By default the publisher explicitly fetches `origin/main` from the
+   trusted tooling checkout and uses it as the baseline, not the candidate
+   or the local `HEAD`. Set `VALIDATE_BASE` to use a specific trusted ref
+   available in the tooling checkout instead. It starts at sequence 1,
+   otherwise advances by one, and defaults
    to current UTC issuance and the format's maximum 30-day validity window.
    A still-valid, unchanged snapshot is a no-op. When signing changed inputs,
    the publisher also checks the working manifest's signature with OpenSSL

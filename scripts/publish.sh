@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-VALIDATE_BASE=${VALIDATE_BASE:-HEAD}
+use_published_main=1
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
 trust_args
