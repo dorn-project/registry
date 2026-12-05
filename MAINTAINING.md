@@ -21,10 +21,21 @@ is an error. PR validation fetches and uses the PR base SHA.
 ## Trust roots and key storage
 
 The coordinator/registry owner authorizes production keys; none have been
-provisioned here. The golden key is public and **test-only**.
-Generate private seeds outside the checkout in a directory restricted to the
-signer; control access to backups as well. Never commit or transmit a seed
-with a batch. The examples below use disposable keys and the golden registry;
+provisioned here. An authorized maintainer generates the production Ed25519
+seed offline using `dorn-index keygen`. Keep the raw seed in an encrypted
+maintainer or release secret store, with backups and access restricted to
+authorized signers. A signer or protected release job mounts it as a private
+file (mode 0600) outside all checkouts and sets `DORN_REGISTRY_SEED_FILE` to
+its path. Do not expose the seed to PR jobs, logs or Git. The publisher passes
+an open file descriptor to `dorn-index`, not the value or original path.
+
+Real snapshots currently use the **pre-release staging key** in
+`keys/staging.pub`. The staging signing host keeps its seed at
+`~/.config/dorn-registry/staging.seed` outside Git; ecosystem contributors
+who do not have signing access hand batches to the staging signer. The
+golden key is separate, public and **test-only**.
+
+For a disposable key rehearsal against the golden registry,
 `dorn_index` is the path to the pinned binary, and `key_dir` is a new
 directory outside both checkouts.
 
@@ -36,8 +47,12 @@ umask 077
 
 Check public pins through an independent channel before trusting them.
 For production validation, commit only authorized public pins under
-[`keys/production/`](keys/README.md). Clients get their pins out of band;
-they must not trust keys simply because the registry serves them.
+[`keys/production/`](keys/README.md). If those pins exist, the validator
+does not fall back to the staging pin. The client owner ships the public
+pins in Dorn's built-in default registry configuration: staging for
+pre-release builds and an authorized production pin for release. An explicit
+project pin list replaces the built-in list. Clients never take trust roots
+from the registry itself.
 
 ## Publish an importer batch
 
@@ -50,9 +65,31 @@ they must not trust keys simply because the registry serves them.
    changed snapshot, including a validity-only refresh, needs a higher
    signed sequence. Set UTC issuance and expiry times explicitly. Renewal
    must land before expiry; choose a production validity window with the
-   registry owner that leaves time for review and renewal. The rehearsal
-   below uses a 24-hour window, not a production policy.
-3. Build, sign and verify. Set `root` to the candidate checkout, `previous`
+   registry owner that leaves time for review and renewal.
+3. The signer builds, signs and verifies in one command. On the staging
+   signing host:
+
+   ```sh
+   DORN_INDEX="$dorn_index" DORN_REGISTRY_SEED_FILE="$HOME/.config/dorn-registry/staging.seed" ./scripts/publish.sh
+   ```
+
+   The publisher reads the previous snapshot from `VALIDATE_BASE` (default
+   `HEAD`). It starts at sequence 1, otherwise advances by one, and defaults
+   to current UTC issuance and the format's maximum 30-day validity window.
+   A still-valid, unchanged snapshot is a no-op. Set
+   `DORN_REGISTRY_REFRESH=1` to renew intentionally, or set
+   `DORN_REGISTRY_SEQUENCE`, `DORN_REGISTRY_ISSUED_AT` or
+   `DORN_REGISTRY_EXPIRES_AT` explicitly (timestamps are UTC Unix seconds).
+   An expired snapshot must be renewed. For existing imports that contain
+   only generated shards, the publisher and validator stage those same bytes
+   as authoring inputs in a temporary directory; neither edits `packages/`
+   or `import/`.
+4. Commit the authoring inputs, sidecars and generated index (including
+   its signature) together. Open a PR with the provenance and validation
+   results. If a different batch lands first, rebase and publish against
+   the new tip with a fresh sequence before merging.
+
+For manual signing, set `root` to the candidate checkout, `previous`
    to a trusted copy of the published checkout, `registry` to the registry
    ID and `sequence` to the reserved number. For the first-ever snapshot,
    omit `--previous`; there is no published baseline.
@@ -64,11 +101,6 @@ they must not trust keys simply because the registry serves them.
    "$dorn_index" sign --root "$root" --key "$key_dir/active.seed"
    "$dorn_index" verify --root "$root" --registry "$registry" --trusted-key "$key_dir/active.pin" --previous "$previous"
    ```
-
-4. Commit the authoring inputs, sidecars and generated index (including
-   its signature) together. Open a PR with the provenance and validation
-   results. If a different batch lands first, rebuild, sign and verify
-   against the new published tip with a fresh sequence before merging.
 
 ## Rotate a key
 
@@ -84,5 +116,6 @@ that at least one is valid.
 "$dorn_index" verify --root "$root" --registry "$registry" --trusted-key "$key_dir/next.pin" --previous "$previous"
 ```
 
-Once consumers have the new pin, stop signing with the old one and remove
-it from the trusted set through a separately reviewed pin update.
+Once consumers have the new pin, stop signing with the old one. Retain the
+old verification pin in clients that must replay historical locks; remove
+it from other trusted sets through a separately reviewed pin update.
