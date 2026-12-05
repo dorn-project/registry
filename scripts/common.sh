@@ -1,6 +1,6 @@
 shopt -s nullglob
 
-tool_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+tool_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 root=$tool_root
 if (( $# != 0 )); then
     if [[ $# != 2 || $1 != --registry ]]; then
@@ -48,8 +48,15 @@ else
     git init -q --object-format=sha256 "$tmp/dorn"
     git -C "$tmp/dorn" fetch --no-tags --depth=1 https://github.com/dorn-project/dorn.git "$dorn_rev"
     git -C "$tmp/dorn" checkout --quiet --detach "$dorn_rev"
-    cargo build --locked --manifest-path "$tmp/dorn/Cargo.toml" \
-        --package dorn-index --bin dorn-index --target-dir "$tmp/target"
+    (
+        cd -P -- "$tmp"
+        if [[ "$PWD/" == "${root%/}/"* ]]; then
+            echo 'Cargo build directory must be outside the candidate checkout; set TMPDIR accordingly' >&2
+            exit 1
+        fi
+        cargo build --locked --manifest-path dorn/Cargo.toml \
+            --package dorn-index --bin dorn-index --target-dir target
+    )
     dorn_index="$tmp/target/debug/dorn-index"
 fi
 

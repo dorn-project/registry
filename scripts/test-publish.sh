@@ -92,6 +92,13 @@ PY
 "$fixture/scripts/validate.sh"
 echo 'publish regression: withdrawn draft is absent from the signed manifest and generated shards'
 
+if [[ ${DORN_TEST_PINNED_BUILD:-0} == 1 ]]; then
+    mkdir "$fixture/.cargo"
+    printf '[build]\nrustc = "/candidate-rustc-must-not-run"\n' >"$fixture/.cargo/config.toml"
+    (cd -- "$fixture" && env -u DORN_INDEX ./scripts/validate.sh)
+    echo 'publish regression: pinned Cargo build ignored candidate configuration'
+fi
+
 shards="${manifest%/*}/packages"
 cp "$shards/first.json" "$shards/stale.json"
 before=$(git hash-object --no-filters "$manifest" "$signature")
