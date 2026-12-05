@@ -17,9 +17,12 @@ that immutable Git snapshot and checks both registries for rewritten or
 removed releases. A trusted baseline is required even for a first publication.
 Only a registry's first signed snapshot skips its history check. If there is
 no merge-base, fetch the shared history or set `VALIDATE_BASE` explicitly.
-PR validation fetches the base SHA and runs that commit's
-validator against the PR tree. It uses the PR validator only for bootstrap
-when the base has no scripts. Configure branch protection to require the
+CI reads the baseline and candidate directly from stored Git blobs, so
+checkout filters and export attributes cannot change the bytes it validates.
+Local scripts read candidate working files so they include uncommitted edits,
+but materialize the baseline from stored blobs. PR validation fetches the base
+SHA and runs that commit's validator against the PR tree. It uses the PR
+validator only for bootstrap when the base has no scripts. Configure branch protection to require the
 `Validate registry / validate` check. Validation after a push to main
 uses the previous main commit.
 

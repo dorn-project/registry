@@ -15,24 +15,34 @@ jobs:
       VALIDATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       DORN_REGISTRY_BOOTSTRAP_PIN: ${{ vars.DORN_REGISTRY_BOOTSTRAP_PIN }}
     steps:
-      - name: Fetch exact SHA-256 checkout
+      - name: Fetch exact SHA-256 commits
         run: |
           git init --object-format=sha256
           git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
           git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
-          git checkout --detach FETCH_HEAD
+          git update-ref --no-deref HEAD "$GITHUB_SHA"
           if [[ -n "$VALIDATE_BASE" ]]; then
             git fetch --no-tags --depth=1 origin "$VALIDATE_BASE"
           fi
       - name: Validate
         run: |
+          tool_ref="$GITHUB_SHA"
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             base_scripts=$(git ls-tree "$VALIDATE_BASE" -- scripts)
             if [[ -n "$base_scripts" ]]; then
-              git worktree add --detach "$RUNNER_TEMP/registry-base" "$VALIDATE_BASE"
-              bash "$RUNNER_TEMP/registry-base/scripts/validate.sh" --registry "$GITHUB_WORKSPACE"
-              exit
+              tool_ref="$VALIDATE_BASE"
+            else
+              echo 'bootstrap: base commit has no scripts/; using the PR validator'
             fi
-            echo 'bootstrap: base commit has no scripts/; using the PR validator'
           fi
-          bash scripts/validate.sh
+          materializer="$RUNNER_TEMP/materialize-tree.py"
+          git --no-replace-objects cat-file blob "$tool_ref:scripts/materialize-tree.py" >"$materializer"
+          python3 "$materializer" "$GITHUB_WORKSPACE" "$GITHUB_SHA" "$GITHUB_WORKSPACE"
+          if [[ "$tool_ref" != "$GITHUB_SHA" ]]; then
+            base_checkout="$RUNNER_TEMP/registry-base"
+            git worktree add --detach --no-checkout "$base_checkout" "$tool_ref"
+            python3 "$materializer" "$GITHUB_WORKSPACE" "$tool_ref" "$base_checkout"
+            bash "$base_checkout/scripts/validate.sh" --registry "$GITHUB_WORKSPACE"
+          else
+            bash scripts/validate.sh
+          fi

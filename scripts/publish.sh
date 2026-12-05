@@ -18,10 +18,6 @@ remove_withdrawn_shards() {
 verify=("$dorn_index" verify --root "$work" --registry "$registry" "${trusted[@]}")
 sequence=1
 if has_snapshot "$previous"; then
-    if [[ ! -f "$previous/$signatures_path" ]]; then
-        echo 'published baseline is missing its manifest signature' >&2
-        exit 1
-    fi
     fields=$(manifest_fields "$previous/$manifest_path")
     read -r prior_sequence _ <<< "$fields"
     sequence=$((prior_sequence + 1))

@@ -35,9 +35,29 @@ if [[ -z "$base" ]]; then
     echo 'no trusted baseline: fetch origin/main with shared history or set VALIDATE_BASE to a trusted commit' >&2
     exit 1
 fi
+index_root=git-index
+snapshot_format=1
+index_dir="$index_root/v$snapshot_format"
+manifest_path="$index_dir/manifest.json"
+signatures_path="$index_dir/manifest.sig.json"
+
+has_snapshot() {
+    [[ -e "$1/$manifest_path" || -L "$1/$manifest_path" ||
+       -e "$1/$signatures_path" || -L "$1/$signatures_path" ]]
+}
+
 previous="$tmp/previous"
-mkdir -- "$previous"
-git -C "$tool_root" archive "$base" | tar -xf - -C "$previous"
+python3 "$tool_root/scripts/materialize-tree.py" "$tool_root" "$base" "$previous"
+for prior in "$previous" "$previous/examples/golden"; do
+    if has_snapshot "$prior"; then
+        for required in "$prior/$manifest_path" "$prior/$signatures_path"; do
+            if [[ ! -f "$required" || -L "$required" ]]; then
+                printf 'published baseline: expected a regular file at %s\n' "$required" >&2
+                exit 1
+            fi
+        done
+    fi
+done
 printf 'published baseline: %s\n' "$base"
 
 # Keep the exact maintainer revision pinned, not a moving branch.
@@ -59,17 +79,6 @@ else
     )
     dorn_index="$tmp/target/debug/dorn-index"
 fi
-
-index_root=git-index
-snapshot_format=1
-index_dir="$index_root/v$snapshot_format"
-manifest_path="$index_dir/manifest.json"
-signatures_path="$index_dir/manifest.sig.json"
-
-has_snapshot() {
-    [[ -e "$1/$manifest_path" || -L "$1/$manifest_path" ||
-       -e "$1/$signatures_path" || -L "$1/$signatures_path" ]]
-}
 
 registry=https://github.com/dorn-project/registry
 

@@ -14,7 +14,7 @@ GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test 
     GIT_COMMITTER_EMAIL=test@example.test git -C "$fixture" commit -q --allow-empty -m 'Empty baseline'
 export VALIDATE_BASE=HEAD
 mkdir "$fixture/scripts"
-cp "$root/scripts/"{common.sh,publish.sh,signed-sequence.py,validate.sh} "$fixture/scripts/"
+cp "$root/scripts/"{common.sh,materialize-tree.py,publish.sh,signed-sequence.py,validate.sh} "$fixture/scripts/"
 mkdir "$fixture/examples"
 cp -a "$root/examples/golden" "$fixture/examples/"
 export DORN_REGISTRY_SEED_FILE="$tmp/test.seed"
@@ -168,12 +168,30 @@ echo 'publish regression: unsigned trusted baseline preserved its shard-only pac
 mkdir "$published/keys"
 cp "$tmp/test.pin" "$published/keys/staging.pub"
 cp "$manifest" "$signature" "$published/${shards#"$fixture"/}/.."
-git -C "$published" add -- keys git-index
+printf '%s export-ignore\n' "${manifest#"$fixture"/}" "${signature#"$fixture"/}" >"$published/.gitattributes"
+git -C "$published" add -- .gitattributes keys git-index
 git -C "$published" commit -qm 'Published legacy shard signed by staging'
 mkdir -p "$fixture/keys/production"
 cp "$tmp/test.pin" "$fixture/keys/staging.pub"
 cp "$tmp/rotation-keys/production/next.pin" "$fixture/keys/production/next.pin"
 env -u VALIDATE_BASE -u DORN_REGISTRY_BOOTSTRAP_PIN DORN_REGISTRY_REFRESH=1 \
     DORN_REGISTRY_SEED_FILE_2="$tmp/next.seed" "$fixture/scripts/publish.sh"
-env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh"
+env -u DORN_REGISTRY_BOOTSTRAP_PIN VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh" |
+    tee "$tmp/signed-base.log"
+test -z "$(grep -F 'production: baseline has no signed snapshot' "$tmp/signed-base.log" || :)"
+echo 'publish regression: export-ignore did not hide the signed baseline'
 echo 'publish regression: staging-to-production rotation verified under base, new, and final pins'
+
+legacy_shard="${shards#"$fixture"/}/legacy.json"
+printf 'smudged bytes\n' >"$tmp/smudged-shard"
+printf '%s filter=repair\n' "$legacy_shard" >>"$published/.gitattributes"
+cp -a "$fixture/examples" "$published/"
+git -C "$published" add -- .gitattributes examples
+git -C "$published" commit -qm 'Candidate shard with a smudge filter'
+rm -- "$published/$legacy_shard"
+git -C "$published" -c "filter.repair.smudge=cat '$tmp/smudged-shard'" checkout-index --force -- "$legacy_shard"
+cmp "$published/$legacy_shard" "$tmp/smudged-shard"
+python3 "$root/scripts/materialize-tree.py" "$published" HEAD "$tmp/raw"
+cmp "$tmp/raw/$legacy_shard" <(git -C "$published" cat-file blob "HEAD:$legacy_shard")
+VALIDATE_BASE=origin/main "$fixture/scripts/validate.sh" --registry "$tmp/raw"
+echo 'publish regression: raw candidate validation ignored the shard smudge filter'
