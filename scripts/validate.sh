@@ -68,19 +68,19 @@ if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] 
     if (( keys_changed )); then
         production_pins=("$keys"/production/*.pin)
         if (( ${#production_pins[@]} == 0 )); then
-            # A rotation to the staging fallback must also authenticate that pin.
-            if [[ ! -f "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
-                echo 'candidate has no regular production or staging pin' >&2
-                exit 1
-            fi
-            "$dorn_index" verify --root "$tmp/production" --registry "$registry" --trusted-key "$keys/staging.pub"
+            production_pins=("$keys/staging.pub")
         fi
-        if [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
-            production_pins+=("$keys/staging.pub")
-        fi
+        final_pins=()
         for pin in "${production_pins[@]}"; do
             verify_new_pin "$pin" "$tmp/production" "$registry"
+            final_pins+=(--trusted-key "$pin")
         done
+        if [[ "${production_pins[0]}" != "$keys/staging.pub" ]] &&
+           [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
+            verify_new_pin "$keys/staging.pub" "$tmp/production" "$registry"
+        fi
+        echo 'checking candidate final pin set'
+        "$dorn_index" verify --root "$tmp/production" --registry "$registry" "${final_pins[@]}"
     fi
 else
     echo 'production: no snapshot or package inputs yet'

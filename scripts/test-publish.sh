@@ -118,9 +118,24 @@ grep -F 'no valid signature from a pinned registry key' "$tmp/overlap.log"
 "$fixture/scripts/validate.sh"
 echo 'publish regression: new pin required an overlapping signature'
 
+cp "$tmp/test.pin" "$fixture/keys/production/active.pin"
+export GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_EMAIL=test@example.test
+git -C "$fixture" add -- keys git-index
+git -C "$fixture" commit -qm 'Published overlap with two pins'
+"$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE"
+rm -- "$fixture/keys/production/active.pin"
+if "$fixture/scripts/validate.sh" >"$tmp/retired.log" 2>&1; then
+    echo 'publish regression: validator accepted a snapshot signed only by a retired pin' >&2
+    exit 1
+fi
+grep -F 'checking candidate final pin set' "$tmp/retired.log"
+grep -F 'no valid signature from a pinned registry key' "$tmp/retired.log"
+"$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
+"$fixture/scripts/validate.sh"
+echo 'publish regression: retiring the signing pin requires a signature from a remaining pin'
+
 published="$tmp/published"
 git init -q --object-format=sha256 -b main "$published"
-export GIT_AUTHOR_NAME=Dorn GIT_COMMITTER_NAME=Dorn GIT_AUTHOR_EMAIL=test@example.test GIT_COMMITTER_EMAIL=test@example.test
 git -C "$published" commit -q --allow-empty -m 'Empty published main'
 git -C "$fixture" remote add origin "$published"
 git -C "$fixture" add -- git-index packages

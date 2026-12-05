@@ -129,10 +129,10 @@ For manual signing, set `root` to the candidate checkout, `previous`
 ## Rotate a key
 
 Authorize and distribute the new public pin out of band before retiring the
-old pin. A key change must verify under the base pins and independently
-under every newly added pin. During overlap, sign with both the authorized
-old seed and each new seed; verifying against a combined pin list would
-show only that at least one is valid.
+old pin. A key change must verify under the base pins, the final pin set,
+and independently under every newly added pin. During overlap, sign with
+the authorized old seed and each new seed; verifying against a combined pin
+list would show only that at least one is valid.
 
 ```sh
 "$dorn_index" keygen --key "$key_dir/next.seed" --public-key "$key_dir/next.pin"
