@@ -1,4 +1,4 @@
-# Dorn Git registry format v2
+# Dorn Git registry format v1
 
 This contract describes a plain Git repository with SHA-256 object format
 (`git init --object-format=sha256`). It requires no registry server. A
@@ -13,7 +13,7 @@ alone.
 ## Layout
 
 ```text
-index/v2/
+git-index/v1/
   manifest.json
   manifest.sig.json
   packages/<name>.json
@@ -45,7 +45,7 @@ metadata). This avoids file-system case collisions without narrowing SemVer.
 ## Package shards
 
 Each manifest key is a package name and its value is the BLAKE3 digest of the
-canonical package JSON at `index/v2/packages/<name>.json`. The shard's
+canonical package JSON at `git-index/v1/packages/<name>.json`. The shard's
 `name` must equal the manifest key. It contains a nonempty array `versions`.
 Releases use SemVer 2.0.0 and retain build metadata as part of identity. The
 array ordering is a serialization rule, not resolver precedence. Do not
@@ -108,8 +108,8 @@ exact historical locks still replay at their pinned commit.
 ### Recipes and patches
 
 For backend `recipe` the digest is required and authenticates the exact UTF-8
-`recipe.toml` blob. Other backends require it to be null. This is existing
-Dorn recipe v2, not a new recipe dialect. Its name, version, source URL,
+`recipe.toml` blob. Other backends require it to be null. Dorn recipe v1 is
+shared with the local/sparse TOML registry. Its name, version, source URL,
 BLAKE3 source pin, strip count and patch list must match the release;
 paths in its patch list are exactly `patches/0001.patch`, … in declared order.
 Patch file names are always 1-based, four decimal digits. The digests bind
@@ -117,16 +117,16 @@ raw patch bytes in application order. Both recipe and patch blobs must be
 verified before use; recipes are not reserialized for hashing. A recipe is
 not downloaded on metadata-only resolution.
 
-For v2, extract the verified archive privately, honoring the strip count, and
-apply each verified unified-diff patch (the standard `a/` and `b/` prefixes
+For Git registry releases, extract the verified archive privately, honoring
+the strip count, and apply each verified unified-diff patch (the standard `a/` and `b/` prefixes
 are stripped) to the private source tree in order. Paths and resulting
 file accesses must stay within the source root; fail on escape, reject patch
 failure, and never mutate archive CAS content. The sidecar, not any
-archive-supplied `recipe.toml`, is the v2 build recipe. Preserve existing
-recipe sandbox/target semantics. This staging is a client responsibility;
-the embedded recipe path in v1 (pre-applied patches, no stripping by the
-recipe backend) is unchanged. V2 build/cache identity must commit to recipe
-and ordered patch digests and strip count, in addition to the raw source
+archive-supplied `recipe.toml`, is the build recipe. Preserve existing recipe
+sandbox/target semantics. This staging is a client responsibility. Local and
+sparse TOML registries use embedded recipes with pre-applied patches and no
+stripping by the recipe backend. Git registry build/cache identity must commit
+to recipe and ordered patch digests and strip count, in addition to the raw source
 digest, build options, and existing toolchain/dependency inputs.
 
 ## Deterministic encoding
@@ -159,7 +159,7 @@ emit identical output irrespective of traversal order or platform.
 
 ## Signing, trust and update checkpoints
 
-`manifest.json` holds `schema: 2`, the registry identity, positive
+`manifest.json` holds `schema: 1`, the registry identity, positive
 `sequence`, `issued_at` and `expires_at` (Unix UTC seconds), and the map
 `packages` (possibly empty). The interval is `[issued_at, expires_at)`
 and must be positive and no longer than 30 days. Each published update
@@ -168,14 +168,14 @@ clients may skip intervening sequences. At least one strict Ed25519
 signature from an out-of-band pinned key is required. The signed message is:
 
 ```text
-ASCII("dorn-git-registry-v2 manifest") || 0x00 || exact canonical manifest.json bytes
+ASCII("dorn-git-registry-v1 manifest") || 0x00 || exact canonical manifest.json bytes
 ```
 
-`manifest.sig.json` holds `schema: 2` and the lexical unique set
+`manifest.sig.json` holds `schema: 1` and the lexical unique set
 `signatures`, each raw 64-byte Ed25519 signature in standard padded base64.
 A key pin is `ed25519:<standard padded base64 of raw 32-byte public key>`,
-matching the v1 pin spelling. The producer API signs using raw Ed25519
-32-byte seeds; private keys never belong in registry history (the fixture's
+matching the local/sparse TOML registry pin spelling. The producer API signs
+using raw Ed25519 32-byte seeds; private keys never belong in registry history (the fixture's
 public, insecure seed is exclusively for tests). Empty pin sets, malformed
 pins and weak public keys are rejected. No key in the repository confers
 trust. For rotation, distribute a new pin out of band, overlap old/new
@@ -241,7 +241,7 @@ chain must never influence resolution or builds.
 ### Lockfile contract for clients
 
 Per registry snapshot record the canonical registry source ID (a Dorn
-registry identity, not a new Git dependency ID), format 2, full lowercase
+registry identity, not a new Git dependency ID), format 1, full lowercase
 64-hex SHA-256 **commit OID**, signed sequence and manifest BLAKE3 digest.
 The revision is nonzero and never an abbreviated hash, ref, or tree OID.
 Per selected package record the usual source ID, name, version, resolved
@@ -252,17 +252,14 @@ manifest digest for all remaining build metadata (strip count, backend,
 options, recipe and patch digests); never resolve these from a current
 ref. The Git transport URL, update ref, and pinned keys are local policy,
 not lock-provided trust roots. Clients may share a snapshot record across
-packages. This specifies semantic lock fields; the client workstream owns
-their lockfile spelling and backward-compatible decoding.
+packages. This specifies semantic lock fields, not their lockfile spelling.
 
-## Versioning and v1
+## Versioning and format selection
 
-Every JSON document has `schema: 2`; reject unknown versions and fields.
+Every JSON document has `schema: 1`; reject unknown versions and fields.
 New incompatible semantics require a new schema, path and signature
-domain. The existing local/sparse registry index v1 (`config.toml`,
-`index/<name>.toml`, adjacent legacy signatures) is unchanged. A repository
-may serve v1 and v2 from distinct paths during a transition. Git v2 is
-explicitly configured, never selected using HTTP negotiation and never
-downgraded to v1 on missing files or verification failure. Adapter summaries
-continue to use the existing source-scoped package model and resolver;
-recipe v2 remains the shared build recipe format.
+domain. The local/sparse TOML registry v1 (`config.toml`,
+`index/<name>.toml`, adjacent signatures) is a separate format. Select the Git
+registry explicitly, not through HTTP negotiation. Missing files or failed
+verification are errors; do not fall back to the TOML registry. Both formats
+use the same source-scoped package model, resolver and recipe v1 schema.

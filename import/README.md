@@ -1,6 +1,6 @@
 # Ecosystem Import Pipeline
 
-Packages in `index/v2/packages/` and sidecar patches in `packages/` are generated
+Packages in `git-index/v1/packages/` and sidecar patches in `packages/` are generated
 statically from ConanCenter, vcpkg, Xmake (`xmake-repo`), Spack (`spack-packages`),
 and Meson WrapDB using `dorn-import` (`crates/dorn-import` in `dorn-project/dorn`).
 

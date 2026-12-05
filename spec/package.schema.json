@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Dorn Git registry v2 package shard",
+  "title": "Dorn Git registry v1 package shard",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "name", "versions"],
   "properties": {
-    "schema": { "const": 2 },
+    "schema": { "const": 1 },
     "name": { "$ref": "#/$defs/name" },
     "versions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/release" } }
   },
