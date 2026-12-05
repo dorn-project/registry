@@ -13,6 +13,7 @@ strip-components = 1
 name = "lz4"
 kind = "static"
 sources = ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c", "lib/xxhash.c", "lib/lz4file.c"]
+defines = { XXH_NAMESPACE = "LZ4_" }
 public-include-dirs = ["lib"]
 
 [[install]]
