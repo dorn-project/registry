@@ -2,8 +2,10 @@
 
 This complete registry is a local example, not a production source.
 `scripts/validate.sh` checks its signature with the public fixture key at
-`keys/golden-test.pin` (relative to the repository root) and uses a fixed
-verification time of 2025-01-01 00:00:00 UTC. The key is **test-only**.
+`keys/golden-test.pin` (relative to the repository root) and uses the
+manifest's signed issuance time for deterministic fixture checks. Live
+clients enforce current-time freshness and the 30-day validity limit.
+The key is **test-only**.
 
 | Package | Upstream archive | SPDX |
 | --- | --- | --- |

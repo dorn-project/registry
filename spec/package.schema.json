@@ -100,7 +100,12 @@
           "additionalProperties": { "type": "string" }
         },
         "recipe": { "anyOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "patches": { "type": "array", "maxItems": 9999, "items": { "$ref": "#/$defs/digest" } }
+        "patches": { "type": "array", "maxItems": 9999, "items": { "$ref": "#/$defs/digest" } },
+        "source_subdir": {
+          "type": "string",
+          "pattern": "^(?:(?!\\.{1,2}(?:/|$))[^/:\\\\]+/)*(?!\\.{1,2}$)[^/:\\\\]+$",
+          "not": { "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]" }
+        }
       },
       "if": { "properties": { "backend": { "const": "recipe" } } },
       "then": { "properties": { "recipe": { "$ref": "#/$defs/digest" } } },

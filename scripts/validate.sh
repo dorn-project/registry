@@ -17,6 +17,10 @@ validate() {
     fi
     fields=$(manifest_fields "$manifest")
     read -r sequence issued expires <<< "$fields"
+    if [[ "$label" == golden ]]; then
+        golden_now=$issued
+        set -- "$@" --now "$golden_now"
+    fi
     "$dorn_index" build --root "$work" --registry "$identity" \
         --sequence "$sequence" --issued-at "$issued" --expires-at "$expires"
     diff -r -- "$source/$index_dir" "$work/$index_dir"
@@ -61,8 +65,8 @@ if [[ ! -e "$golden_pin" ]] && ! has_snapshot "$previous/examples/golden"; then
 fi
 golden_pin=$(canonical_pin_file "$golden_pin")
 validate "$root/examples/golden" golden https://golden.example.test/registry \
-    "$previous/examples/golden" --trusted-key "$golden_pin" --now 1735689600
+    "$previous/examples/golden" --trusted-key "$golden_pin"
 if (( keys_changed )) && [[ -e "$keys/golden-test.pin" || -L "$keys/golden-test.pin" ||
     -f "$previous/keys/golden-test.pin" ]]; then
-    verify_new_pin "$keys/golden-test.pin" "$tmp/golden" https://golden.example.test/registry --now 1735689600
+    verify_new_pin "$keys/golden-test.pin" "$tmp/golden" https://golden.example.test/registry --now "$golden_now"
 fi

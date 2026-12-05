@@ -88,7 +88,12 @@ exact historical locks still replay at their pinned commit.
   and ordered `patches` digests (maximum 9999). An option name must be
   nonempty with no control characters; values may not contain NUL. Options
   have the existing backend meanings; this format does not change their
-  target support.
+  target support. Optional `source_subdir` selects a directory relative to
+  the staged source root after stripping and patching. Omit it to use the
+  staged root. It is a string of slash-separated components, with no empty,
+  `.` or `..` component, colon, backslash, or control character. A client
+  using the field must ensure the resolved directory stays inside the
+  staged tree.
 - `provenance`: `ecosystem` (single name segment, e.g. `vcpkg`,
   `conan`, `xmake`, `spack`), `upstream_url` (HTTP(S) upstream recipe
   repository or archive), `upstream_ref` (recipe/port path or upstream
@@ -126,16 +131,17 @@ archive-supplied `recipe.toml`, is the build recipe. Preserve existing recipe
 sandbox/target semantics. This staging is a client responsibility. Local and
 sparse TOML registries use embedded recipes with pre-applied patches and no
 stripping by the recipe backend. Git registry build/cache identity must commit
-to recipe and ordered patch digests and strip count, in addition to the raw source
-digest, build options, and existing toolchain/dependency inputs.
+to recipe and ordered patch digests, strip count and `source_subdir`, in addition
+to the raw source digest, build options, and existing toolchain/dependency inputs.
 
 ## Deterministic encoding
 
 The manifest, signature list and package shards are canonical UTF-8 JSON,
 with no BOM: no insignificant whitespace except for exactly one terminal
 LF; object keys recursively sorted by unsigned UTF-8 byte order; duplicate
-keys and unknown fields rejected. All stated fields are required;
-absence is represented by JSON `null` only where specified. Use the
+keys and unknown fields rejected. All stated fields are required unless
+explicitly optional. Omit an absent `source_subdir`; elsewhere absence
+is represented by JSON `null` only where specified. Use the
 short escapes for quotation mark, backslash, backspace, tab, LF, form feed
 and CR; encode other U+0000–U+001F controls as lowercase `\u00xx`. Emit
 other Unicode scalars unescaped, without normalization. All numeric values
@@ -257,7 +263,7 @@ Per selected package record the usual source ID, name, version, resolved
 dependency graph and per-target features, referencing its registry snapshot.
 Retain the archive URL, BLAKE3 checksum, present SHA-256/SHA-512 pins, and the
 selected release provenance for offline SBOMs. Use the pinned commit and
-manifest digest for all remaining build metadata (strip count, backend,
+manifest digest for all remaining build metadata (strip count, source subdirectory, backend,
 options, recipe and patch digests); never resolve these from a current
 ref. The Git transport URL, update ref, and pinned keys are local policy,
 not lock-provided trust roots. Clients may share a snapshot record across
