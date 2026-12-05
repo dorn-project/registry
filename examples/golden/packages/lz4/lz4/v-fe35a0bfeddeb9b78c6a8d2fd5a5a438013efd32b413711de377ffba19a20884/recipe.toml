@@ -1,0 +1,46 @@
+recipe = 1
+
+[package]
+name = "lz4/lz4"
+version = "1.10.0"
+
+[source]
+url = "https://github.com/lz4/lz4/releases/download/v1.10.0/lz4-1.10.0.tar.gz"
+checksum = "blake3:3e69fd475e7852e17594985528b5232afeba7d3d56cfebe2e89071768b2ab36a"
+strip-components = 1
+
+[[library]]
+name = "lz4"
+kind = "static"
+sources = ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c", "lib/xxhash.c", "lib/lz4file.c"]
+defines = { XXH_NAMESPACE = "LZ4_" }
+public-include-dirs = ["lib"]
+
+[[install]]
+from = "lib/lz4.h"
+to = "include/lz4.h"
+
+[[install]]
+from = "lib/lz4hc.h"
+to = "include/lz4hc.h"
+
+[[install]]
+from = "lib/lz4frame.h"
+to = "include/lz4frame.h"
+
+[[install]]
+from = "lib/lz4frame_static.h"
+to = "include/lz4frame_static.h"
+
+[[install]]
+from = "lib/lz4file.h"
+to = "include/lz4file.h"
+
+[[install]]
+from = "lib/LICENSE"
+to = "share/lz4/copyright"
+
+# The bundled xxHash notice is in its header, not lib/LICENSE.
+[[install]]
+from = "lib/xxhash.h"
+to = "share/lz4/licenses/xxhash.h"
