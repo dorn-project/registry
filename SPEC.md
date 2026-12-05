@@ -51,7 +51,7 @@ Releases use SemVer 2.0.0 and retain build metadata as part of identity. The
 array ordering is a serialization rule, not resolver precedence. Do not
 rewrite a published release except to set or clear its `yanked` bit; publish
 a new version for a correction. Do not remove a published release from a
-descendant snapshot. Exclude yanked releases from fresh version selection;
+later snapshot. Exclude yanked releases from fresh version selection;
 exact historical locks still replay at their pinned commit.
 
 - `metadata.license`: SPDX license expression, not a free-form license name
@@ -179,8 +179,8 @@ matching the v1 pin spelling. The producer API signs using raw Ed25519
 public, insecure seed is exclusively for tests). Empty pin sets, malformed
 pins and weak public keys are rejected. No key in the repository confers
 trust. For rotation, distribute a new pin out of band, overlap old/new
-signatures on new snapshots, then retire the old pin out of band; do not
-reissue a different commit at an accepted sequence. Historical rebuilds
+signatures on new snapshots, then retire the old pin out of band; never
+sign different manifests at the same sequence. Historical rebuilds
 require an authentic cached verification record or an independently trusted
 historical key; revoked keys must not be implicitly accepted from a lock.
 
@@ -188,16 +188,21 @@ For a new lock or update, authenticate exact registry identity and require
 a fresh manifest at trusted local time. An optional out-of-band minimum
 sequence bootstraps a new cache; in its absence, first use cannot distinguish
 a still-fresh replay from the latest head. Persist the accepted
-`(commit OID, sequence, manifest digest)` in trusted local state per
-configured identity/ref. Equal sequence is permitted only for the identical
-checkpoint; a different OID must have a strictly higher signed sequence
-**and** descend from the previously accepted commit. Treat a lower sequence,
-an equal-sequence fork, a rewind or inability to prove ancestry as a failure,
-leaving the previous state untouched. This protects only clients retaining
-their checkpoint; a malicious signer, untrusted clock or deleted local
-state is outside the guarantee. Changing update refs, identity or history
-requires explicit administrative rebootstrap; it is not an automatic
-fallback.
+`(sequence, manifest digest)` as the trusted checkpoint per configured
+identity/ref. Record the newly observed commit OID alongside it for
+retrieval, but do not use it for update trust decisions.
+
+- Accept a higher signed sequence regardless of Git ancestry.
+- Accept an equal sequence only when the manifest digest is identical,
+  even if the observed commit OID differs.
+- Reject a lower sequence or an equal sequence with a different manifest
+  digest, leaving the previous state untouched.
+
+This protects only clients retaining their checkpoint; a malicious signer,
+untrusted clock or deleted local state is outside the guarantee. Switching
+mirrors for the same configured identity/ref does not reset the checkpoint.
+Changing the configured ref or identity requires explicit administrative
+rebootstrap; it is not an automatic fallback.
 
 The manifest is not a Git commit signature: binding it to its own commit
 OID would be circular. Clients bind validated protocol inputs to the
@@ -211,13 +216,10 @@ chain must never influence resolution or builds.
    Verify SHA-256 object format and resolve the ref to a commit, not a tag
    or blob masquerading as a revision. Do not use a mutable worktree.
 2. Read manifest and signatures at that OID; check identity, time, minimum
-   sequence and checkpoint. For a changed OID prove ancestry from the
-   previous checkpoint. With shallow history, deepen as needed; never
-   classify a shallow boundary as proof of a rewind or proof of descent.
-   If history is unavailable, fail closed. Commit and tree data suffice
-   to prove ancestry; a server supporting partial clone can omit blobs
-   via `blob:none`. Ordinary full Git fetch is the transport fallback,
-   not a relaxation of validation.
+   sequence and checkpoint. A depth-one shallow fetch suffices for head
+   validation; neither ancestry nor deepening is required. A server
+   supporting partial clone can omit blobs via `blob:none`. Ordinary full
+   Git fetch is the transport fallback, not a relaxation of validation.
 3. Compare manifest package keys and digests to the accepted snapshot.
    Reuse validated shards by digest after checking name, fetch only changed
    or missing shards needed by the resolver, and lazily fetch sidecar blobs
@@ -232,8 +234,9 @@ chain must never influence resolution or builds.
    requires the locked revision, used metadata/sidecars, and either verified
    archives in CAS or verified reusable build artifacts; missing data errors
    are explicit, never a reason to update to another commit. A historical
-   exact lock is exempt from head expiry/ancestry, not authentication or
-   content validation; do not advance or replace the checkpoint on replay.
+   exact lock is exempt from head freshness and rollback checks, not
+   authentication or content validation; do not advance or replace the
+   checkpoint on replay.
 
 ### Lockfile contract for clients
 
