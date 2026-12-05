@@ -98,3 +98,14 @@ before=$(git hash-object --no-filters "$manifest" "$signature")
 test ! -e "$shards/stale.json"
 test "$before" = "$(git hash-object --no-filters "$manifest" "$signature")"
 echo 'publish regression: stale unsigned shard removed without re-signing'
+
+mkdir -p "$fixture/keys/production"
+"$DORN_INDEX" keygen --key "$tmp/next.seed" --public-key "$fixture/keys/production/next.pin"
+if "$fixture/scripts/validate.sh" >"$tmp/overlap.log" 2>&1; then
+    echo 'publish regression: validator accepted a new pin without its signature' >&2
+    exit 1
+fi
+grep -F 'no valid signature from a pinned registry key' "$tmp/overlap.log"
+"$DORN_INDEX" sign --root "$fixture" --key "$DORN_REGISTRY_SEED_FILE" --key "$tmp/next.seed"
+"$fixture/scripts/validate.sh"
+echo 'publish regression: new pin required an overlapping signature'

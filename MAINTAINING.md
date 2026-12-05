@@ -123,10 +123,10 @@ For manual signing, set `root` to the candidate checkout, `previous`
 ## Rotate a key
 
 Authorize and distribute the new public pin out of band before retiring the
-old pin. A rotation PR must still verify with the base pin. During overlap,
-sign each batch with both seeds and verify
-separately with each pin; one verification with both pins would only show
-that at least one is valid.
+old pin. A key change must verify under the base pins and independently
+under every newly added pin. During overlap, sign with both the authorized
+old seed and each new seed; verifying against a combined pin list would
+show only that at least one is valid.
 
 ```sh
 "$dorn_index" keygen --key "$key_dir/next.seed" --public-key "$key_dir/next.pin"

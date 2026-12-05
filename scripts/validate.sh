@@ -29,10 +29,59 @@ validate() {
     printf '%s: deterministic index and pinned signature verified\n' "$label"
 }
 
-if [[ -e "$root/$index_root" || -L "$root/$index_root" ]] || has_snapshot "$previous" ||
+keys="$root/keys"
+if [[ -L "$keys" || -L "$keys/production" ||
+      ( -e "$keys" && ! -d "$keys" ) ||
+      ( -e "$keys/production" && ! -d "$keys/production" ) ]]; then
+    echo 'candidate key directories must be real directories' >&2
+    exit 1
+fi
+keys_changed=0
+if [[ -d "$keys" && -d "$previous/keys" ]]; then
+    diff -qr --no-dereference "$previous/keys" "$keys" >/dev/null || {
+        status=$?
+        (( status == 1 )) || exit "$status"
+        keys_changed=1
+    }
+elif [[ -d "$keys" || -d "$previous/keys" ]]; then
+    keys_changed=1
+fi
+
+verify_new_pin() {
+    local pin=$1 checkout=$2 identity=$3 old="$previous/keys/${1#"$keys"/}"
+    shift 3
+    if [[ ! -f "$pin" || -L "$pin" ]]; then
+        printf '%s: expected a regular verification pin\n' "$pin" >&2
+        return 1
+    fi
+    if [[ -f "$old" && ! -L "$old" ]] && cmp -s -- "$old" "$pin"; then
+        return
+    fi
+    printf 'checking overlap signature for %s\n' "${pin#"$root"/}"
+    "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$pin" "$@"
+}
+
+if (( keys_changed )) || [[ -e "$root/$index_root" || -L "$root/$index_root" ]] || has_snapshot "$previous" ||
     [[ -e "$root/packages" || -L "$root/packages" ]]; then
     trust_args
     validate "$root" production "$registry" "$previous" "${trusted[@]}"
+    if (( keys_changed )); then
+        production_pins=("$keys"/production/*.pin)
+        if (( ${#production_pins[@]} == 0 )); then
+            # A rotation to the staging fallback must also authenticate that pin.
+            if [[ ! -f "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
+                echo 'candidate has no regular production or staging pin' >&2
+                exit 1
+            fi
+            "$dorn_index" verify --root "$tmp/production" --registry "$registry" --trusted-key "$keys/staging.pub"
+        fi
+        if [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
+            production_pins+=("$keys/staging.pub")
+        fi
+        for pin in "${production_pins[@]}"; do
+            verify_new_pin "$pin" "$tmp/production" "$registry"
+        done
+    fi
 else
     echo 'production: no snapshot or package inputs yet'
 fi
@@ -48,3 +97,7 @@ if [[ ! -e "$golden_pin" ]] && ! has_snapshot "$previous/examples/golden"; then
 fi
 validate "$root/examples/golden" golden https://golden.example.test/registry \
     "$previous/examples/golden" --trusted-key "$golden_pin" --now 1735689600
+if (( keys_changed )) && [[ -e "$keys/golden-test.pin" || -L "$keys/golden-test.pin" ||
+    -f "$previous/keys/golden-test.pin" ]]; then
+    verify_new_pin "$keys/golden-test.pin" "$tmp/golden" https://golden.example.test/registry --now 1735689600
+fi
