@@ -1,0 +1,53 @@
+{
+  "name": "utf8proc",
+  "versions": {
+    "2.12.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/utf8proc/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "utf8proc",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/utf8proc/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "2.8.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/utf8proc/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "utf8proc",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/utf8proc/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "2.9.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/utf8proc/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "utf8proc",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/utf8proc/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

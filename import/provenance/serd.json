@@ -1,0 +1,53 @@
+{
+  "name": "serd",
+  "versions": {
+    "0.30.14": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/serd/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "serd",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/serd/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "0.30.16": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/serd/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "serd",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/serd/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "0.32.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/serd/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "serd",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/serd/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

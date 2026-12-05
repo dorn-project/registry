@@ -1,0 +1,53 @@
+{
+  "name": "rlwrap",
+  "versions": {
+    "0.43.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "rlwrap",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.45.2": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "rlwrap",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.46.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "rlwrap",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/rlwrap/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

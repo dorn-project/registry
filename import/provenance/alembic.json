@@ -1,0 +1,85 @@
+{
+  "name": "alembic",
+  "versions": {
+    "1.8.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/alembic/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "alembic",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/alembic/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.8.3": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/alembic/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "alembic",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/alembic/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.8.5": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/alembic/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "alembic",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/alembic/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.8.6": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/alembic/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "alembic",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/alembic/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.8.8": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/alembic/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "alembic",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/alembic/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}

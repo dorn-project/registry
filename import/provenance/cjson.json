@@ -1,51 +1,35 @@
 {
   "name": "cjson",
   "versions": {
-    "1.7.15": {
-      "selected_ecosystem": "spack",
-      "selected_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+    "1.7.16": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/cjson/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
       "candidates": [
         {
-          "ecosystem": "spack",
+          "ecosystem": "conan",
           "upstream_name": "cjson",
-          "upstream_url": "https://github.com/spack/spack-packages",
-          "upstream_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/cjson/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
           "backend": "cmake",
-          "faithfulness": 60
+          "faithfulness": 80
         }
       ]
     },
-    "1.7.17": {
-      "selected_ecosystem": "spack",
-      "selected_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+    "1.7.19": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/cjson/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
       "candidates": [
         {
-          "ecosystem": "spack",
+          "ecosystem": "conan",
           "upstream_name": "cjson",
-          "upstream_url": "https://github.com/spack/spack-packages",
-          "upstream_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/cjson/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
           "backend": "cmake",
-          "faithfulness": 60
-        }
-      ]
-    },
-    "1.7.18": {
-      "selected_ecosystem": "spack",
-      "selected_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
-      "candidates": [
-        {
-          "ecosystem": "spack",
-          "upstream_name": "cjson",
-          "upstream_url": "https://github.com/spack/spack-packages",
-          "upstream_ref": "repos/spack_repo/builtin/packages/cjson/package.py",
-          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
-          "backend": "cmake",
-          "faithfulness": 60
+          "faithfulness": 80
         }
       ]
     }

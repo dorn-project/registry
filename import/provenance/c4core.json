@@ -1,0 +1,53 @@
+{
+  "name": "c4core",
+  "versions": {
+    "0.1.11": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/c4core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "c4core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/c4core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "0.2.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/c4core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "c4core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/c4core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "0.4.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/c4core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "c4core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/c4core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}

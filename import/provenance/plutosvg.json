@@ -1,0 +1,37 @@
+{
+  "name": "plutosvg",
+  "versions": {
+    "0.0.7": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/plutosvg/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "plutosvg",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/plutosvg/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "0.0.8": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/plutosvg/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "plutosvg",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/plutosvg/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

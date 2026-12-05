@@ -1,0 +1,121 @@
+{
+  "name": "visit_ffp",
+  "versions": {
+    "2.13.3": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_unv",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.0.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+      "selection_reason": "selected spack (score 60, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_ffp",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_unv",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.1.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+      "selection_reason": "selected spack (score 60, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_ffp",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_unv",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.1.4": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+      "selection_reason": "selected spack (score 60, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_ffp",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_unv",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.2.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+      "selection_reason": "selected spack (score 60, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_ffp",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_ffp/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "visit_unv",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/visit_unv/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "ginkgo",
+  "versions": {
+    "1.10.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/ginkgo/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "ginkgo",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/ginkgo/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.11.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/ginkgo/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "ginkgo",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/ginkgo/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "name": "pupnp",
+  "versions": {
+    "1.12.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/pupnp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "pupnp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/pupnp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.14.12": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/pupnp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "pupnp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/pupnp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.14.18": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/pupnp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "pupnp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/pupnp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "1.14.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/pupnp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "pupnp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/pupnp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

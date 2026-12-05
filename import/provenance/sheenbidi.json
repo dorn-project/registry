@@ -1,0 +1,62 @@
+{
+  "name": "sheenbidi",
+  "versions": {
+    "2.6.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/sheenbidi/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "sheenbidi",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/sheenbidi/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "2.7.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/sheenbidi/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "sheenbidi",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/sheenbidi/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.0.0": {
+      "selected_ecosystem": "vcpkg",
+      "selected_ref": "ports/sheenbidi/portfile.cmake",
+      "selection_reason": "selected vcpkg (score 95, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "vcpkg",
+          "upstream_name": "sheenbidi",
+          "upstream_url": "https://github.com/microsoft/vcpkg",
+          "upstream_ref": "ports/sheenbidi/portfile.cmake",
+          "upstream_revision": "917aa2532a5b0cbdd369000f884c62a74c41b683",
+          "backend": "cmake",
+          "faithfulness": 95
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "sheenbidi",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/sheenbidi/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "meson",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

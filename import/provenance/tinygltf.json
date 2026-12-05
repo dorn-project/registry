@@ -1,0 +1,21 @@
+{
+  "name": "tinygltf",
+  "versions": {
+    "3.1.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/tinygltf/3.x/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "tinygltf",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/tinygltf/3.x/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}
