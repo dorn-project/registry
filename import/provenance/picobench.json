@@ -1,0 +1,53 @@
+{
+  "name": "picobench",
+  "versions": {
+    "2.1.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/picobench/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "picobench",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/picobench/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "2.2.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/picobench/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "picobench",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/picobench/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "2.5.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/picobench/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "picobench",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/picobench/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}

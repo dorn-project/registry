@@ -3,6 +3,8 @@
 # Update upstream_revision and local checkout paths when refreshing from upstream.
 
 max_versions_per_package = 5
+# Quarantined after Linux build verification (zimg: missing root configure; sol2: CRLF patch mismatch; yajl: CMake 4.x failure).
+deny_packages = ["sol2", "yajl", "zimg"]
 
 [[sources]]
 ecosystem = "conan"

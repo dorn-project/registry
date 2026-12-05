@@ -1,0 +1,21 @@
+{
+  "name": "rubberband",
+  "versions": {
+    "4.0.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/rubberband/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "rubberband",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/rubberband/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "meson",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

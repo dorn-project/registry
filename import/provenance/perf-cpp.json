@@ -1,0 +1,21 @@
+{
+  "name": "perf-cpp",
+  "versions": {
+    "1.1.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/perf-cpp/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "perf-cpp",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/perf-cpp/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}
