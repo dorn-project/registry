@@ -93,25 +93,34 @@ copy_snapshot() {
 
 import_shards() {
     # Published importer shards double as authoring inputs in the temp checkout.
-    python3 - "$1" <<'PY'
+    python3 - "$1" "$previous" <<'PY'
 import shutil
 import sys
 from pathlib import Path
 
 work = Path(sys.argv[1])
+previous = Path(sys.argv[2])
 shards = work / "index/v2/packages"
 for path in (work / "packages", work / "index", shards.parent, shards):
     if path.is_symlink():
         sys.exit(f"{path}: expected a real directory")
 for shard in shards.rglob("*.json"):
-    target = work / "packages" / shard.relative_to(shards).with_suffix("") / "index.json"
+    relative = shard.relative_to(shards)
+    target = work / "packages" / relative.with_suffix("") / "index.json"
     if not shard.is_file() or shard.is_symlink() or any(
-        parent.is_symlink() for parent in target.parents if parent.is_relative_to(work)
+        path.is_symlink() for path in (target, *target.parents) if path.is_relative_to(work)
     ):
         sys.exit(f"{shard}: expected a regular file in real directories")
-    if not target.exists() and not target.is_symlink():
+    if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(shard, target)
+    elif not target.is_file():
+        sys.exit(f"{target}: expected a regular file")
+    else:
+        contents = shard.read_bytes()
+        old = previous / shards.relative_to(work) / relative
+        if target.read_bytes() != contents and (not old.is_file() or old.read_bytes() != contents):
+            sys.exit(f"{relative}: generated shard diverges from {target}; reconcile the inputs before publishing")
 PY
 }
 
