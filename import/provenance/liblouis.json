@@ -1,0 +1,85 @@
+{
+  "name": "liblouis",
+  "versions": {
+    "3.13.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "liblouis",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.14.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "liblouis",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.15.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "liblouis",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.17.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "liblouis",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.25.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "liblouis",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/liblouis/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

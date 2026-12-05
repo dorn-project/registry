@@ -1,0 +1,30 @@
+{
+  "name": "libqrencode",
+  "versions": {
+    "4.1.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/l/libqrencode/xmake.lua",
+      "selection_reason": "selected xmake (score 65, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libqrencode",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libqrencode/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libqrencode",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libqrencode/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

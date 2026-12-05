@@ -1,0 +1,85 @@
+{
+  "name": "harfbuzz",
+  "versions": {
+    "11.2.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/h/harfbuzz/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "harfbuzz",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/h/harfbuzz/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "11.3.3": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/h/harfbuzz/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "harfbuzz",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/h/harfbuzz/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "13.1.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/h/harfbuzz/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "harfbuzz",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/h/harfbuzz/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "15.0.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/h/harfbuzz/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "harfbuzz",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/h/harfbuzz/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "15.2.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/h/harfbuzz/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend meson)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "harfbuzz",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/h/harfbuzz/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "meson",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

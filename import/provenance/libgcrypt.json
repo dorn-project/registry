@@ -1,0 +1,21 @@
+{
+  "name": "libgcrypt",
+  "versions": {
+    "1.10.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/l/libgcrypt/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libgcrypt",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libgcrypt/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

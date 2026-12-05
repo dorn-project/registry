@@ -1,0 +1,53 @@
+{
+  "name": "lely-core",
+  "versions": {
+    "2.3.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/lely-core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "lely-core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/lely-core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "2.3.3": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/lely-core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "lely-core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/lely-core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    },
+    "2.3.4": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/lely-core/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "lely-core",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/lely-core/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

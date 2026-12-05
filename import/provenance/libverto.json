@@ -1,0 +1,87 @@
+{
+  "name": "libverto",
+  "versions": {
+    "0.2.7": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.3.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.3.1": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "0.3.2": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libverto/all/conanfile.py",
+      "selection_reason": "selected conan (score 80, backend autotools) over xmake (score 65), spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libverto/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        },
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libverto/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libverto",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libverto/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

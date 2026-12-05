@@ -1,0 +1,53 @@
+{
+  "name": "lzop",
+  "versions": {
+    "1.1.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "lzop",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.3.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "lzop",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.4.0": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "lzop",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/lzop/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

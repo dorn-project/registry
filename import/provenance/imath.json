@@ -1,0 +1,94 @@
+{
+  "name": "imath",
+  "versions": {
+    "3.1.11": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.1.5": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.1.7": {
+      "selected_ecosystem": "spack",
+      "selected_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+      "selection_reason": "sole verified candidate from spack (score 60, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "spack",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.1.9": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/imath/all/conanfile.py",
+      "selection_reason": "selected conan (score 80, backend cmake) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/imath/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/imath/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "cmake",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "3.2.3": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/imath/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 80, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "imath",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/imath/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 80
+        }
+      ]
+    }
+  }
+}

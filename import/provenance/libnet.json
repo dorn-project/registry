@@ -1,0 +1,64 @@
+{
+  "name": "libnet",
+  "versions": {
+    "1.2.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libnet/all/conanfile.py",
+      "selection_reason": "selected conan (score 80, backend autotools) over spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libnet",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libnet/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libnet",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libnet/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    },
+    "1.3.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libnet/all/conanfile.py",
+      "selection_reason": "selected conan (score 80, backend autotools) over xmake (score 65), spack (score 60)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libnet",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libnet/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 80
+        },
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libnet",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libnet/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "autotools",
+          "faithfulness": 65
+        },
+        {
+          "ecosystem": "spack",
+          "upstream_name": "libnet",
+          "upstream_url": "https://github.com/spack/spack-packages",
+          "upstream_ref": "repos/spack_repo/builtin/packages/libnet/package.py",
+          "upstream_revision": "41b456c46d0bb1b26af6659479bc194bd337701c",
+          "backend": "autotools",
+          "faithfulness": 60
+        }
+      ]
+    }
+  }
+}

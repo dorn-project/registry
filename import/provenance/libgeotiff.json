@@ -1,0 +1,94 @@
+{
+  "name": "libgeotiff",
+  "versions": {
+    "1.5.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libgeotiff/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libgeotiff/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.6.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libgeotiff/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libgeotiff/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.7.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libgeotiff/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libgeotiff/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    },
+    "1.7.1": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libgeotiff/all/conanfile.py",
+      "selection_reason": "selected conan (score 75, backend cmake) over xmake (score 65)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libgeotiff/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        },
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/l/libgeotiff/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "1.7.4": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libgeotiff/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libgeotiff",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libgeotiff/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "cmake",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}

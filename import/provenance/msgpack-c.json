@@ -1,0 +1,94 @@
+{
+  "name": "msgpack-c",
+  "versions": {
+    "6.1.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/m/msgpack-c/xmake.lua",
+      "selection_reason": "selected xmake (score 65, backend cmake) over xmake (score 65)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-c",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-c/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        },
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-cxx",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-cxx/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "6.1.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/m/msgpack-cxx/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-cxx",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-cxx/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "7.0.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/m/msgpack-cxx/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-cxx",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-cxx/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "7.0.1": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/m/msgpack-c/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-c",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-c/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    },
+    "9.0.0": {
+      "selected_ecosystem": "xmake",
+      "selected_ref": "packages/m/msgpack-cxx/xmake.lua",
+      "selection_reason": "sole verified candidate from xmake (score 65, backend cmake)",
+      "candidates": [
+        {
+          "ecosystem": "xmake",
+          "upstream_name": "msgpack-cxx",
+          "upstream_url": "https://github.com/xmake-io/xmake-repo",
+          "upstream_ref": "packages/m/msgpack-cxx/xmake.lua",
+          "upstream_revision": "f8fc7e8ff6172e9c8f7404eee4cd059624984957",
+          "backend": "cmake",
+          "faithfulness": 65
+        }
+      ]
+    }
+  }
+}

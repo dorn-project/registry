@@ -1,0 +1,21 @@
+{
+  "name": "libtasn1",
+  "versions": {
+    "4.16.0": {
+      "selected_ecosystem": "conan",
+      "selected_ref": "recipes/libtasn1/all/conanfile.py",
+      "selection_reason": "sole verified candidate from conan (score 75, backend autotools)",
+      "candidates": [
+        {
+          "ecosystem": "conan",
+          "upstream_name": "libtasn1",
+          "upstream_url": "https://github.com/conan-io/conan-center-index",
+          "upstream_ref": "recipes/libtasn1/all/conanfile.py",
+          "upstream_revision": "85067200eada12bf8163bdac01f923cdc3c74adf",
+          "backend": "autotools",
+          "faithfulness": 75
+        }
+      ]
+    }
+  }
+}
