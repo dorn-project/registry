@@ -136,6 +136,30 @@ class ImportSyncTest(unittest.TestCase):
             self.assertTrue(failures)
             self.assertEqual((root / path).read_bytes(), before)
 
+    def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = "zlib"
+            versions = ("1.4.0", "1.4.0+dorn.1")
+            source = {"blake3": "same-archive", "strip_components": 1}
+            build = {"patches": []}
+            payload = {"source": source, "build": build, "features": {}, "dependencies": []}
+            sync.write(root / f"git-index/v1/packages/{name}.json",
+                       {"name": name, "versions": [dict(payload, version=v) for v in versions]})
+            old_key = sync.digest([source["blake3"], 1, build, [], {}, "dorn", "linux"])
+            sync.write(root / sync.RECORD, {old_key: "pass"})
+            self.assertNotEqual(sync.bucket(name, versions[0]), sync.bucket(name, versions[1]))
+            expected = {old_key: "pass"}
+            for version, status in zip(versions, ("pass", "fail"), strict=True):
+                entries = sync.plan(root, root / "candidate", "dorn", "revalidate", sync.bucket(name, version), 20)
+                self.assertEqual([entry["version"] for entry in entries], [version])
+                keys = entries[0]["keys"]
+                self.assertTrue(set(keys.values()).isdisjoint(expected))
+                results = {p: {key: status} for p, key in keys.items()}
+                sync.finalize(root, root / "candidate", entries, results, "revalidate")
+                expected.update({key: status for key in keys.values()})
+                self.assertEqual(sync.load(root / sync.RECORD), expected)
+
     def test_offline_discovery_keeps_existing_revision(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

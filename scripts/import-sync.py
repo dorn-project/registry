@@ -58,7 +58,7 @@ def bucket(name, version):
 def key(release, revision, platform):
     # Include build options, dependencies, and strip count alongside recipe/patch digests.
     return digest([
-        release["source"]["blake3"], release["source"]["strip_components"],
+        release["version"], release["source"]["blake3"], release["source"]["strip_components"],
         release["build"], release["dependencies"], release["features"], revision, platform,
     ])
 
