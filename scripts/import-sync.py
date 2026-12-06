@@ -199,15 +199,21 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                 if (root / dirname).is_dir():
                     shutil.copytree(root / dirname, shelf / dirname)
             try:
-                if item not in published or published[item]["yanked"]:
-                    if item in published:
-                        name, version = item
-                        path = shelf / "packages" / name / "index.json"
-                        shard = load(path, load(shelf / "git-index/v1/packages" / f"{name}.json"))
-                        next(r for r in shard["versions"] if r["version"] == version)["yanked"] = False
-                        write(path, shard)
-                    else:
-                        copy_release(candidate, shelf, item, proposed[item])
+                name, version = item
+                if item not in published:
+                    copy_release(candidate, shelf, item, proposed[item])
+                path = shelf / "packages" / name / "index.json"
+                shard = load(path, load(shelf / "git-index/v1/packages" / f"{name}.json"))
+                requirement = version.split("+", 1)[0]
+                adjusted = False
+                for release in shard["versions"]:
+                    if release["version"].split("+", 1)[0] != requirement:
+                        continue
+                    yanked = release["version"] != version
+                    adjusted |= yanked != release["yanked"]
+                    release["yanked"] = yanked
+                if adjusted or item not in published:
+                    write(path, shard)
                     (shelf / "git-index/v1/manifest.json").unlink(missing_ok=True)
                     run(index, "build", "--root", str(shelf), "--registry", REGISTRY,
                         "--previous", str(root), stdout=log, stderr=subprocess.STDOUT)
@@ -215,19 +221,22 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                 run("git", "-C", str(shelf), "add", "--", "git-index", "packages")
                 run("git", "-C", str(shelf), "-c", "user.name=Dorn", "-c",
                     "user.email=registry@example.invalid", "commit", "-qm", "Validation snapshot")
-                name, version = item
                 (temp / "dorn.toml").write_text(
                     '[package]\nname = "registry-validation"\nversion = "1.0.0"\n'
                     f'[registries.default]\nprotocol = "git"\nindex = "{shelf.as_uri()}"\n'
-                    f'[dependencies]\n"{name}" = {{ version = "={version}", registry = "default" }}\n'
+                    f'[dependencies]\n"{name}" = {{ version = "={requirement}", registry = "default" }}\n'
                 )
                 # Keep workflow commands and inherited Actions metadata out of upstream processes.
                 env = {k: v for k, v in os.environ.items()
                        if not k.upper().startswith(("GITHUB_", "ACTIONS_", "RUNNER_"))}
-                for command in ("lock", "build"):
-                    run(dorn, "--cache-dir", str(temp / "cache"), "--allow-unsandboxed", command,
-                        cwd=temp, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=600)
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+                args = (dorn, "--cache-dir", str(temp / "cache"), "--allow-unsandboxed")
+                kwargs = dict(cwd=temp, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=600)
+                run(*args, "lock", **kwargs)
+                with (temp / "dorn.lock").open("rb") as locked:
+                    if not any((p["name"], p["version"]) == item for p in tomllib.load(locked)["package"]):
+                        raise ValueError(f"lockfile does not contain {name}@{version}")
+                run(*args, "build", **kwargs)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError) as error:
                 log.write(f"\n{error}\n".encode())
                 record[entry["keys"][platform]] = "fail"
             else:
