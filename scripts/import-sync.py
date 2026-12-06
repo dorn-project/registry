@@ -490,13 +490,21 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
         item = identity(entry["name"], entry["version"])
         for platform in entry["todo"]:
             validation_key = entry["keys"][platform]
-            result = results[platform].get(validation_key)
-            if result not in ("pass", "fail"):
+            result = results.get(platform, {}).get(validation_key)
+            if result is None and dry_run_record is not None:
+                result = "missing"
+            elif result not in ("pass", "fail"):
                 raise ValueError(f"missing {platform} validation for {item}")
             record[validation_key] = result
-        failed = [p for p, k in entry["keys"].items() if record.get(k) != "pass"]
-        if failed:
-            failures.append(f"{item[0]}@{item[1]}: build validation failed on {', '.join(failed)}")
+        failed = [p for p, k in entry["keys"].items() if record.get(k) == "fail"]
+        missing = [p for p, k in entry["keys"].items() if record.get(k) not in ("pass", "fail")]
+        if failed or missing:
+            reasons = []
+            if failed:
+                reasons.append(f"build validation failed on {', '.join(failed)}")
+            if missing:
+                reasons.append(f"missing build validation on {', '.join(missing)}")
+            failures.append(f"{item[0]}@{item[1]}: {'; '.join(reasons)}")
         elif mode != "revalidate":
             accepted.append(item)
     if accepted:
