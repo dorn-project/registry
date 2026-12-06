@@ -131,26 +131,26 @@ path = "/tmp/upstream/msys2"
 upstream_url = "https://github.com/msys2/MINGW-packages"
 upstream_revision = "f81b6de24fb63905a62cf2cf0f0c2ab476167edf"
 
-# Arch packaging and conda-forge recipes are split into one Git repository per package.
+# Arch core and extra (any and x86_64), pinned by the packaging state commit.
 [[sources]]
 ecosystem = "arch"
-path = "/tmp/upstream/arch-zlib"
-upstream_url = "https://gitlab.archlinux.org/archlinux/packaging/packages/zlib.git"
-upstream_revision = "c00d228c3c9cb21846d09fb44c45642945de3b91"
+path = "/tmp/upstream/arch"
+upstream_url = "https://gitlab.archlinux.org/archlinux/packaging/state.git"
+upstream_revision = "edb843105929a9917c8fc54b74d80b363aa2e13e"
 
+# Feedstock recipe files at the commits recorded in the feedstocks superproject.
 [[sources]]
 ecosystem = "conda-forge"
-path = "/tmp/upstream/conda-c-ares"
-upstream_url = "https://github.com/conda-forge/c-ares-feedstock"
-upstream_revision = "cd39e23d24f4af77a8d8405d40df155c3d94d0af"
+path = "/tmp/upstream/conda-forge"
+upstream_url = "https://github.com/conda-forge/feedstocks.git"
+upstream_revision = "d09b6cd90a2676d64bf9bd98c58344058bfc530b"
 
-# Enable once discovery can materialize the Sources index and version-matched debian/ metadata.
+# Trixie main Sources.xz SHA-256; Debian metadata is verified against the index.
 [[sources]]
 ecosystem = "debian"
 path = "/tmp/upstream/debian"
-upstream_url = "https://deb.debian.org/debian/dists/stable/main/source/Sources.xz"
-upstream_revision = "d4b4928af3d23ecd9fa76c8bad93634a97b8f65753f0a3d236ac3e81370dd7c8"
-enabled = false
+upstream_url = "https://deb.debian.org/debian/dists/trixie/main/source/Sources.xz"
+upstream_revision = "b449439c113900c8607c1005f7a1ec0704d0f3b7376ba312b2150c79e4e4e06c"
 
 [[sources]]
 ecosystem = "macports"

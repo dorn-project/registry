@@ -21,28 +21,41 @@ permissions:
 
 env:
   DORN_REV: e1884dbeba878fcdb22388f345e108defc13037bc5d7f941c1c3d8c4a000c270
+  IMPORT_RELEASE_LIMIT: '20'
 
 jobs:
   discover:
     runs-on: ubuntu-latest
+    env:
+      MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
     outputs:
       mode: ${{ steps.discover.outputs.mode }}
       changed: ${{ steps.discover.outputs.changed }}
       base: ${{ steps.discover.outputs.base }}
     steps:
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: env.MODE != 'revalidate'
+        with:
+          path: ${{ runner.temp }}/source-metadata-cache
+          key: source-metadata-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: source-metadata-v1-
       - id: discover
-        env:
-          MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
         run: |
           git init --object-format=sha256 .
           git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
           git checkout --detach FETCH_HEAD
           printf 'mode=%s\nbase=%s\n' "$MODE" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          changed=$(python3 scripts/import-sync.py discover --work "$RUNNER_TEMP/sync" --mode "$MODE")
+          changed=$(python3 scripts/import-sync.py discover --work "$RUNNER_TEMP/sync" --mode "$MODE" \
+            --snapshot-cache "$RUNNER_TEMP/source-metadata-cache")
           printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
           if [[ "$changed" == true && "$MODE" != revalidate ]]; then
             tar --exclude=.git -C "$RUNNER_TEMP/sync" -cf "$RUNNER_TEMP/sources.tar" .
           fi
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: ${{ !cancelled() && env.MODE != 'revalidate' }}
+        with:
+          path: ${{ runner.temp }}/source-metadata-cache
+          key: source-metadata-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - if: steps.discover.outputs.changed == 'true' && steps.discover.outputs.mode != 'revalidate'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -88,9 +101,12 @@ jobs:
           cp -a packages git-index "$root/candidate/"
           args=()
           if [[ "$MODE" == incremental ]]; then args+=(--baseline-config "$root/baseline.toml"); fi
+          # 24 hourly runs at 30 plus one full run at 150 stay below Dorn's 900/day ceiling.
+          repology_budget=30
+          if [[ "$MODE" == full ]]; then repology_budget=150; fi
           cd "$root"
           "$RUNNER_TEMP/dorn/target/debug/dorn-import" run --config "$root/current.toml" \
-            --output "$root/candidate" --authoring-only --repology-budget 30 \
+            --output "$root/candidate" --authoring-only --repology-budget "$repology_budget" \
             --repology-cache "$RUNNER_TEMP/import-cache/repology" \
             --github-license-cache "$RUNNER_TEMP/import-cache/github-licenses.json" \
             --cache "$RUNNER_TEMP/import-cache/archives.json" "${args[@]}"
@@ -99,7 +115,8 @@ jobs:
         run: python3 -B scripts/test-import-sync.py
       - id: plan
         run: |
-          count=$(python3 scripts/import-sync.py plan --work "$RUNNER_TEMP/sync" --mode "$MODE" --revision "$DORN_REV")
+          count=$(python3 scripts/import-sync.py plan --work "$RUNNER_TEMP/sync" --mode "$MODE" \
+            --revision "$DORN_REV" --limit "$IMPORT_RELEASE_LIMIT")
           printf 'count=%s\n' "$count" >> "$GITHUB_OUTPUT"
           cd "$RUNNER_TEMP/sync"
           files=(plan.json)

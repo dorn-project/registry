@@ -11,6 +11,8 @@ import tempfile
 import tomllib
 import urllib.request
 
+import import_snapshots
+
 
 REGISTRY = "https://github.com/dorn-project/registry"
 PLATFORMS = ("linux", "macos", "windows")
@@ -20,6 +22,7 @@ SNAPSHOTS = {
     "guix": ("packages.json", "https://guix.gnu.org/packages.json"),
     "homebrew": ("formula.json", "https://formulae.brew.sh/api/formula.json"),
 }
+GIT_METADATA = {"arch", "conda-forge"}
 
 
 def run(*args, **kwargs):
@@ -113,7 +116,11 @@ def checkout(url, revision, target):
     run("git", "-C", str(target), "checkout", "-q", "--detach", "FETCH_HEAD")
 
 
-def discover(root, work, mode, offline):
+def discover(root, work, mode, offline, cache=None):
+    if cache is None:
+        cache = work.parent / "source-metadata-cache"
+    if not offline:
+        cache.mkdir(parents=True, exist_ok=True)
     text = (root / "import/config.toml").read_text()
     sources = tomllib.loads(text)["sources"]
     original, current, baseline = [], [], []
@@ -122,11 +129,30 @@ def discover(root, work, mode, offline):
         url, old, path = (source[s] for s in ("upstream_url", "upstream_revision", "path"))
         revision = old
         here, prior = work / "sources" / str(i), work / "baseline" / str(i)
-        snapshot = SNAPSHOTS.get(source["ecosystem"])
+        ecosystem = source["ecosystem"]
+        snapshot = SNAPSHOTS.get(ecosystem)
+        prior_revision = old
         if source.get("enabled", True):
             if offline:
                 here = root / path
                 prior = here
+            elif ecosystem == "debian":
+                revision, sources_index = import_snapshots.debian_sources(url)
+                if mode == "full" or revision != old:
+                    import_snapshots.materialize_debian(sources_index, here, cache)
+                    indices = cache / "debian-indices"
+                    previous = indices / old
+                    if mode == "incremental" and old != revision:
+                        if re.fullmatch(r"[0-9a-f]{64}", old) and previous.is_file():
+                            import_snapshots.materialize_debian(previous.read_bytes(), prior, cache)
+                        else:
+                            prior_revision = "unavailable"
+                    indices.mkdir(exist_ok=True)
+                    index = indices / revision
+                    index.write_bytes(sources_index)
+                    for entry in indices.iterdir():
+                        if entry != index and entry != previous:
+                            entry.unlink()
             elif snapshot:
                 here.mkdir(parents=True)
                 filename, endpoint = snapshot
@@ -136,19 +162,27 @@ def discover(root, work, mode, offline):
                     raise ValueError(f"snapshot too large: {endpoint}")
                 revision = hashlib.sha256(data).hexdigest()
                 (here / filename).write_bytes(data)
+                if revision != old:
+                    prior_revision = "unavailable"
             else:
                 revision = run("git", "ls-remote", "--exit-code", url, "HEAD",
                                capture_output=True, text=True).stdout.split()[0]
                 if mode == "full" or revision != old:
-                    checkout(url, revision, here)
+                    def materialize(revision, target):
+                        if ecosystem in GIT_METADATA:
+                            with tempfile.TemporaryDirectory() as temp:
+                                index = Path(temp) / "index"
+                                checkout(url, revision, index)
+                                import_snapshots.materialize_git(ecosystem, index, target, cache)
+                        else:
+                            checkout(url, revision, target)
+                    materialize(revision, here)
                     if mode == "incremental" and old:
-                        checkout(url, old, prior)
+                        materialize(old, prior)
             changed |= revision != old
         original.append((path, revision))
         current.append((here if offline else Path("sources") / str(i), revision))
-        # Snapshot feeds cannot replay old bytes from a moving API URL.
-        baseline.append((prior if offline else Path("baseline") / str(i),
-                         old if not snapshot or old == revision else "unavailable"))
+        baseline.append((prior if offline else Path("baseline") / str(i), prior_revision))
     (work / "next.toml").write_text(config_text(text, original))
     (work / "current.toml").write_text(config_text(text, current))
     baseline_text = config_text(text, baseline)
@@ -278,6 +312,7 @@ def main():
     parser.add_argument("--dorn", default="dorn")
     parser.add_argument("--index", default="dorn-index")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--snapshot-cache", type=Path)
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
     root, work = args.root.resolve(), args.work.resolve()
@@ -286,7 +321,7 @@ def main():
     if args.command == "discover":
         changed = args.mode != "incremental"
         if args.mode != "revalidate":
-            changed = discover(root, work, args.mode, args.offline) or changed
+            changed = discover(root, work, args.mode, args.offline, args.snapshot_cache) or changed
         print(str(changed).lower())
     elif args.command == "plan":
         if args.limit < 1 or not args.revision:

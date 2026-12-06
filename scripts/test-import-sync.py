@@ -1,7 +1,11 @@
 import importlib.util
+import hashlib
+import io
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 spec = importlib.util.spec_from_file_location("import_sync", Path(__file__).with_name("import-sync.py"))
@@ -63,6 +67,83 @@ class ImportSyncTest(unittest.TestCase):
             self.assertFalse(sync.discover(root, work, "incremental", offline=True))
             self.assertEqual((work / "next.toml").read_text(), path.read_text())
             self.assertIn(str(root / "ports"), (work / "current.toml").read_text())
+
+    def test_import_plan_caps_releases_not_packages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "registry"
+            work = Path(tmp) / "work"
+            sync.write(work / "candidate/packages/fixture/index.json", {
+                "name": "fixture",
+                "versions": [{
+                    "version": f"1.0.{i}", "build": {"patches": []},
+                    "source": {"blake3": str(i), "strip_components": 1},
+                    "dependencies": [], "features": {},
+                } for i in range(25)],
+            })
+            for mode in ("full", "incremental"):
+                entries = sync.plan(root, work / "candidate", "rev", mode, 0, 20)
+                self.assertEqual(len(entries), 20)
+                self.assertEqual([item["version"] for item in entries],
+                                 [f"1.0.{i}" for i in range(20)])
+
+    def test_git_metadata_uses_pinned_commits_and_reuses_cache(self):
+        snapshots = sync.import_snapshots
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = root / "index"
+            revision = "a" * 40
+            for channel in ("core-any", "core-x86_64", "extra-any", "extra-x86_64"):
+                (index / channel).mkdir(parents=True)
+            for channel in ("core-x86_64", "extra-x86_64"):
+                (index / channel / "binary-name").write_text(f"source++ 1.0-1 1.0-1 {revision}\n")
+            response = b'{"data":{"p0":{"repository":{"blobs":{"nodes":[{"rawBlob":"arch"}]}}}}}'
+            with patch.object(snapshots, "download", return_value=response) as download:
+                target = root / "arch"
+                snapshots.materialize_git("arch", index, target, root / "cache")
+                self.assertEqual((target / "source++" / revision / ".SRCINFO").read_bytes(), b"arch")
+                self.assertEqual(download.call_count, 1)
+                self.assertIn(b"archlinux/packaging/packages/sourceplusplus", download.call_args.args[0].data)
+                self.assertIn(revision.encode(), download.call_args.args[0].data)
+                snapshots.materialize_git("arch", index, root / "arch-again", root / "cache")
+                self.assertEqual(download.call_count, 1)
+            (index / ".gitmodules").write_text('[submodule "fixture"]\npath = feedstocks/fixture\n'
+                                               'url = https://github.com/conda-forge/renamed-feedstock.git\n')
+            with patch.object(snapshots.subprocess, "check_output",
+                              return_value=f"160000 commit {revision}\tfixture\n"), \
+                 patch.object(snapshots, "download", side_effect=[None, b"conda"]) as download:
+                target = root / "conda"
+                snapshots.materialize_git("conda-forge", index, target, root / "cache")
+                self.assertEqual((target / "fixture/recipe/meta.yaml").read_bytes(), b"conda")
+                self.assertIn("renamed-feedstock", download.call_args.args[0])
+                self.assertEqual([call.args[0].split(revision)[1] for call in download.call_args_list],
+                                 ["/recipe/recipe.yaml", "/recipe/meta.yaml"])
+
+    def test_debian_materializes_only_pinned_metadata_at_exact_version(self):
+        snapshots = sync.import_snapshots
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w:xz") as archive:
+            for name, contents in (("./debian/watch", b"watch"), ("debian/patches/series", b"ignored")):
+                entry = tarfile.TarInfo(name)
+                entry.size = len(contents)
+                archive.addfile(entry, io.BytesIO(contents))
+        tar = data.getvalue()
+        pin = hashlib.sha256(tar).hexdigest()
+        def sources(pin):
+            return (f"Package: fixture\nVersion: 2:1.1-3\nFormat: 3.0 (quilt)\n"
+                    f"Directory: pool/main/f/fixture\nChecksums-Sha256:\n"
+                    f" {pin} {len(tar)} fixture_1.1-3.debian.tar.xz\n").encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cache = root / "cache"
+            cache.mkdir()
+            with patch.object(snapshots, "urlopen", side_effect=lambda *a, **k: io.BytesIO(tar)):
+                output = root / "output"
+                snapshots.materialize_debian(sources(pin), output, cache)
+                metadata = output / "metadata/fixture/2:1.1-3/debian"
+                self.assertEqual(list(metadata.iterdir()), [metadata / "watch"])
+                self.assertEqual((metadata / "watch").read_bytes(), b"watch")
+                with self.assertRaisesRegex(ValueError, "does not match Sources SHA-256"):
+                    snapshots.materialize_debian(sources("0" * 64), root / "invalid", cache)
 
 
 if __name__ == "__main__":
