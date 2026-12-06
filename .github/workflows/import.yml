@@ -1,0 +1,239 @@
+name: Sync registry packages
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '33 2 * * 0'
+    - cron: '49 3 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [incremental, full, revalidate]
+        default: incremental
+
+concurrency:
+  group: scheduled-registry-import
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DORN_REV: a574d749fa514ffe6fef92746f0479d496a8291b76d65f8b641a184fe9c7589f
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.discover.outputs.mode }}
+      changed: ${{ steps.discover.outputs.changed }}
+      base: ${{ steps.discover.outputs.base }}
+    steps:
+      - id: discover
+        env:
+          MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
+        run: |
+          git init --object-format=sha256 .
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          printf 'mode=%s\nbase=%s\n' "$MODE" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          changed=$(python3 scripts/import-sync.py discover --work "$RUNNER_TEMP/sync" --mode "$MODE")
+          printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
+          if [[ "$changed" == true && "$MODE" != revalidate ]]; then
+            tar --exclude=.git -C "$RUNNER_TEMP/sync" -cf "$RUNNER_TEMP/sources.tar" .
+          fi
+      - if: steps.discover.outputs.changed == 'true' && steps.discover.outputs.mode != 'revalidate'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sources
+          path: ${{ runner.temp }}/sources.tar
+
+  import:
+    needs: discover
+    if: needs.discover.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      count: ${{ steps.plan.outputs.count }}
+    env:
+      BASE: ${{ needs.discover.outputs.base }}
+      MODE: ${{ needs.discover.outputs.mode }}
+    steps:
+      - run: |
+          git init --object-format=sha256 .
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE"
+          git checkout --detach FETCH_HEAD
+      - if: env.MODE != 'revalidate'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: sources
+          path: ${{ runner.temp }}
+      - if: env.MODE != 'revalidate'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/import-cache
+          key: repology-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: repology-v1-
+      - if: env.MODE != 'revalidate'
+        run: |
+          root="$RUNNER_TEMP/sync"
+          mkdir -p "$root/candidate"
+          tar -C "$root" -xf "$RUNNER_TEMP/sources.tar"
+          git init --object-format=sha256 "$RUNNER_TEMP/dorn"
+          git -C "$RUNNER_TEMP/dorn" fetch --no-tags --depth=1 https://github.com/dorn-project/dorn.git "$DORN_REV"
+          git -C "$RUNNER_TEMP/dorn" checkout --detach FETCH_HEAD
+          cargo build --locked --manifest-path "$RUNNER_TEMP/dorn/Cargo.toml" -p dorn-import
+          cp -a packages git-index "$root/candidate/"
+          args=()
+          if [[ "$MODE" == incremental ]]; then args+=(--baseline-config "$root/baseline.toml"); fi
+          cd "$root"
+          "$RUNNER_TEMP/dorn/target/debug/dorn-import" run --config "$root/current.toml" \
+            --output "$root/candidate" --authoring-only --repology-budget 30 \
+            --repology-cache "$RUNNER_TEMP/import-cache/repology" \
+            --cache "$RUNNER_TEMP/import-cache/archives.json" "${args[@]}"
+          tail -c 64000 "$root/candidate/import/reports/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Offline gate tests
+        run: python3 -B scripts/test-import-sync.py
+      - id: plan
+        run: |
+          count=$(python3 scripts/import-sync.py plan --work "$RUNNER_TEMP/sync" --mode "$MODE" --revision "$DORN_REV")
+          printf 'count=%s\n' "$count" >> "$GITHUB_OUTPUT"
+          cd "$RUNNER_TEMP/sync"
+          files=(plan.json)
+          if [[ "$MODE" != revalidate ]]; then files+=(next.toml candidate/packages candidate/import); fi
+          tar -cf "$RUNNER_TEMP/proposal.tar" "${files[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal.tar
+
+  build:
+    needs: [discover, import]
+    if: needs.import.outputs.count != '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux }
+          - { os: macos-latest, platform: macos }
+          - { os: windows-latest, platform: windows }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE: ${{ needs.discover.outputs.base }}
+      MODE: ${{ needs.discover.outputs.mode }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: proposal
+          path: ${{ runner.temp }}
+      - run: |
+          git init --object-format=sha256 .
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE"
+          git checkout --detach FETCH_HEAD
+          git init --object-format=sha256 "$RUNNER_TEMP/dorn"
+          git -C "$RUNNER_TEMP/dorn" fetch --no-tags --depth=1 https://github.com/dorn-project/dorn.git "$DORN_REV"
+          git -C "$RUNNER_TEMP/dorn" checkout --detach FETCH_HEAD
+          cargo build --locked --manifest-path "$RUNNER_TEMP/dorn/Cargo.toml" -p dorn-cli -p dorn-index
+          python -m pip install meson ninja
+          mkdir -p "$RUNNER_TEMP/sync"
+          tar -C "$RUNNER_TEMP/sync" -xf "$RUNNER_TEMP/proposal.tar"
+          suffix=
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          python scripts/import-sync.py validate --work "$RUNNER_TEMP/sync" --mode "$MODE" --platform "$PLATFORM" \
+            --dorn "$RUNNER_TEMP/dorn/target/debug/dorn$suffix" --index "$RUNNER_TEMP/dorn/target/debug/dorn-index$suffix"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: result-${{ matrix.platform }}
+          path: ${{ runner.temp }}/sync/results/${{ matrix.platform }}
+
+  publish:
+    needs: [discover, import, build]
+    if: always() && needs.import.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      failures: ${{ steps.publish.outputs.failures }}
+    env:
+      BASE: ${{ needs.discover.outputs.base }}
+      MODE: ${{ needs.discover.outputs.mode }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: proposal
+          path: ${{ runner.temp }}
+      - if: needs.build.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: result-*
+          path: ${{ runner.temp }}/results
+      - id: publish
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$BASE" ]]; then
+            echo "main advanced during validation; refusing stale publication" >&2
+            exit 1
+          fi
+          git checkout --detach FETCH_HEAD
+          root="$RUNNER_TEMP/sync"
+          mkdir -p "$root/results"
+          tar -C "$root" -xf "$RUNNER_TEMP/proposal.tar"
+          for platform in linux macos windows; do
+            result="$RUNNER_TEMP/results/result-$platform/result.json"
+            if [[ -f "$result" ]]; then
+              mkdir -p "$root/results/$platform"
+              cp "$result" "$root/results/$platform/"
+            fi
+          done
+          python3 scripts/import-sync.py finalize --work "$root" --mode "$MODE"
+          if [[ -s "$root/failures.txt" ]]; then
+            echo 'failures=true' >> "$GITHUB_OUTPUT"
+            cat "$root/failures.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          export VALIDATE_BASE="$BASE"
+          if [[ -n "$(git status --porcelain -- packages)" ]]; then bash scripts/publish.sh; fi
+          bash scripts/validate.sh
+          git add -- packages git-index import
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Sync registry ($MODE)"
+          fi
+      - name: Push verified data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$BASE" ]]; then
+            auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w 0)"
+            echo "::add-mask::$auth"
+            git -c http.extraHeader="Authorization: Basic $auth" push origin HEAD:refs/heads/main
+          fi
+      - if: steps.publish.outputs.failures == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: validation-failures
+          path: ${{ runner.temp }}/sync/failures.txt
+
+  report-revalidation:
+    needs: [discover, publish]
+    if: needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: validation-failures
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> failures.txt
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Registry revalidation failed ($(date -u +%F))" --body-file failures.txt
