@@ -6,6 +6,19 @@ max_versions_per_package = 5
 # Quarantined after Linux build verification (zimg: missing root configure; sol2: CRLF patch mismatch; yajl: CMake 4.x failure).
 deny_packages = ["sol2", "yajl", "zimg"]
 
+[wrapdb_licenses]
+# cglm v0.9.7: LICENSE in the SHA-256-pinned archive.
+cglm = "MIT"
+
+[hunter_licenses]
+# libffi 3.2.1: LICENSE in the SHA-1-pinned archive.
+libffi = "MIT"
+
+[cget_licenses]
+# entityx 1.1.2 and Jansson 2.9: COPYING and LICENSE in the SHA-256-pinned archives.
+"alecthomas/entityx" = "MIT"
+"akheron/jansson" = "MIT"
+
 [[sources]]
 ecosystem = "conan"
 path = "/tmp/upstream/conan-center-index"
