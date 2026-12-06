@@ -61,6 +61,40 @@ class ImportSyncTest(unittest.TestCase):
             self.assertFalse((root / "packages").exists())
             self.assertEqual((work / "failures.txt").read_text(), "")
 
+    def test_validation_registry_contains_the_planned_batch_on_each_platform(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "registry"
+            candidate = Path(tmp) / "candidate"
+            for name in ("app", "dependency", "published", "unplanned"):
+                release = {"version": "1.0.0", "yanked": False}
+                if name == "published":
+                    sync.write(root / "git-index/v1/packages/published.json",
+                               {"name": name, "versions": [release]})
+                    continue
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": [release]})
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"name": name, "versions": {"1.0.0": {}}})
+            keys = {p: f"app-{p}" for p in sync.PLATFORMS}
+            plan_path = Path(tmp) / "plan.json"
+            sync.write(plan_path, [
+                {"name": "app", "version": "1.0.0", "keys": keys, "todo": list(keys)},
+                {"name": "dependency", "version": "1.0.0", "todo": []},
+            ])
+
+            def run(*args, **kwargs):
+                if args[0] == "index":
+                    shelf = Path(args[3])
+                    self.assertEqual(set(dict(sync.releases(shelf))), {("published", "1.0.0")})
+                    self.assertEqual(set(dict(sync.releases(shelf, published=False))),
+                                     {("app", "1.0.0"), ("dependency", "1.0.0")})
+                elif args[-1] == "lock":
+                    (kwargs["cwd"] / "dorn.lock").write_text('[[package]]\nname="app"\nversion="1.0.0"\n')
+            with patch.object(sync, "run", side_effect=run), patch.object(sync, "commit_validation_snapshot"):
+                for platform in sync.PLATFORMS:
+                    output = Path(tmp) / platform / "result.json"
+                    sync.validate(root, candidate, plan_path, "dorn", "index", platform, output)
+                    self.assertEqual(sync.load(output), {keys[platform]: "pass"})
+
     def test_publication_needs_all_three_platforms(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"

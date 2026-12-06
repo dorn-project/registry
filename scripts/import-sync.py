@@ -327,12 +327,14 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
     record = {}
     published = dict(releases(root))
     proposed = dict(releases(candidate, published=False))
+    entries = load(plan_path)
+    planned = [identity(entry["name"], entry["version"]) for entry in entries]
+    batch = {item: proposed[item] for item in planned if item not in published}
     reports = output.parent / "logs"
     reports.mkdir(parents=True, exist_ok=True)
-    for i, entry in enumerate(load(plan_path)):
+    for i, (item, entry) in enumerate(zip(planned, entries, strict=True)):
         if platform not in entry["todo"]:
             continue
-        item = identity(entry["name"], entry["version"])
         with tempfile.TemporaryDirectory() as tmp, (reports / f"{i}.log").open("wb") as log:
             temp = Path(tmp)
             shelf = temp / "registry"
@@ -341,8 +343,8 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                     shutil.copytree(root / dirname, shelf / dirname)
             try:
                 name, version = item
-                if item not in published:
-                    copy_release(candidate, shelf, item, proposed[item])
+                for planned_item, release in batch.items():
+                    copy_release(candidate, shelf, planned_item, release)
                 path = shelf / "packages" / name / "index.json"
                 shard = load(path, load(shelf / "git-index/v1/packages" / f"{name}.json"))
                 requirement = version.split("+", 1)[0]
@@ -353,7 +355,7 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                     yanked = release["version"] != version
                     adjusted |= yanked != release["yanked"]
                     release["yanked"] = yanked
-                if adjusted or item not in published:
+                if adjusted or batch:
                     write(path, shard)
                     (shelf / "git-index/v1/manifest.json").unlink(missing_ok=True)
                     run(index, "build", "--root", str(shelf), "--registry", REGISTRY,
