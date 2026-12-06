@@ -64,6 +64,27 @@ class ImportSyncTest(unittest.TestCase):
             self.assertFalse((root / "packages").exists())
             self.assertEqual((work / "failures.txt").read_text(), "")
 
+    def test_windows_timeout_kills_validation_tree_before_waiting_for_exit(self):
+        timeout = subprocess.TimeoutExpired(("dorn", "build"), 600)
+        with patch.object(sync.sys, "platform", "win32"), \
+             patch.object(sync.subprocess, "Popen") as popen, \
+             patch.object(sync.subprocess, "run") as taskkill:
+            process = popen.return_value.__enter__.return_value
+            process.pid = 42
+            process.wait.side_effect = [timeout, 1]
+            process.poll.return_value = 1
+
+            def kill_tree(*args, **kwargs):
+                process.wait.assert_called_once_with(timeout=600)
+                process.kill.assert_not_called()
+
+            taskkill.side_effect = kill_tree
+            with self.assertRaises(subprocess.TimeoutExpired):
+                sync.run_validation("dorn", "build", timeout=600, stdout=subprocess.DEVNULL)
+            taskkill.assert_called_once_with(["taskkill", "/PID", "42", "/T", "/F"],
+                                             stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            self.assertEqual(process.wait.call_count, 2)
+
     def test_validation_registry_contains_the_planned_batch_on_each_platform(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"
@@ -92,11 +113,24 @@ class ImportSyncTest(unittest.TestCase):
                                      {("app", "1.0.0"), ("dependency", "1.0.0")})
                 elif args[-1] == "lock":
                     (kwargs["cwd"] / "dorn.lock").write_text('[[package]]\nname="app"\nversion="1.0.0"\n')
-            with patch.object(sync, "run", side_effect=run), patch.object(sync, "commit_validation_snapshot"):
+            with patch.object(sync, "run", side_effect=run), \
+                 patch.object(sync, "run_validation", side_effect=run), \
+                 patch.object(sync, "commit_validation_snapshot"):
                 for platform in sync.PLATFORMS:
                     output = Path(tmp) / platform / "result.json"
                     sync.validate(root, candidate, plan_path, "dorn", "index", platform, output)
                     self.assertEqual(sync.load(output), {keys[platform]: "pass"})
+                temporary_directory = tempfile.TemporaryDirectory
+
+                class LockedTemporaryDirectory(temporary_directory):
+                    def __exit__(self, *args):
+                        super().__exit__(*args)
+                        raise PermissionError("injected cleanup failure")
+
+                with patch.object(sync.tempfile, "TemporaryDirectory", LockedTemporaryDirectory):
+                    with self.assertRaises(PermissionError):
+                        sync.validate(root, candidate, plan_path, "dorn", "index", "windows", output)
+                self.assertEqual(sync.load(output), {keys["windows"]: "pass"})
 
     def test_publication_needs_all_three_platforms(self):
         with tempfile.TemporaryDirectory() as tmp:
