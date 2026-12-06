@@ -4,6 +4,7 @@ import io
 from pathlib import Path
 import tarfile
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 
@@ -86,6 +87,27 @@ class ImportSyncTest(unittest.TestCase):
                 self.assertEqual([item["version"] for item in entries],
                                  [f"1.0.{i}" for i in range(20)])
 
+    def test_full_discovery_keeps_comparable_and_unavailable_baselines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            work.mkdir()
+            path = root / "import/config.toml"
+            path.parent.mkdir()
+            path.write_text('[[sources]]\necosystem = "vcpkg"\npath = "ports"\n'
+                            'upstream_url = "https://example.org/ports"\nupstream_revision = "old"\n'
+                            '[[sources]]\necosystem = "debian"\npath = "debian"\n'
+                            'upstream_url = "https://example.org/Sources.xz"\nupstream_revision = "old-index"\n')
+            with patch.object(sync, "run") as git, patch.object(sync, "checkout") as checkout, \
+                 patch.object(sync.import_snapshots, "debian_sources", return_value=("new-index", b"index")), \
+                 patch.object(sync.import_snapshots, "materialize_debian"):
+                git.return_value.stdout = "new\tHEAD\n"
+                self.assertTrue(sync.discover(root, work, "full", offline=False))
+                self.assertEqual([call.args[1] for call in checkout.call_args_list], ["new", "old"])
+            baseline = tomllib.loads((work / "baseline.toml").read_text())["sources"]
+            self.assertEqual([(s["upstream_revision"], s["path"]) for s in baseline],
+                             [("old", "baseline/0"), ("old-index", "")])
+
     def test_git_metadata_uses_pinned_commits_and_reuses_cache(self):
         snapshots = sync.import_snapshots
         with tempfile.TemporaryDirectory() as tmp:
@@ -139,7 +161,7 @@ class ImportSyncTest(unittest.TestCase):
             with patch.object(snapshots, "urlopen", side_effect=lambda *a, **k: io.BytesIO(tar)):
                 output = root / "output"
                 snapshots.materialize_debian(sources(pin), output, cache)
-                metadata = output / "metadata/fixture/2:1.1-3/debian"
+                metadata = output / "metadata/fixture/2_1.1-3/debian"
                 self.assertEqual(list(metadata.iterdir()), [metadata / "watch"])
                 self.assertEqual((metadata / "watch").read_bytes(), b"watch")
                 with self.assertRaisesRegex(ValueError, "does not match Sources SHA-256"):

@@ -142,7 +142,7 @@ def discover(root, work, mode, offline, cache=None):
                     import_snapshots.materialize_debian(sources_index, here, cache)
                     indices = cache / "debian-indices"
                     previous = indices / old
-                    if mode == "incremental" and old != revision:
+                    if old != revision:
                         if re.fullmatch(r"[0-9a-f]{64}", old) and previous.is_file():
                             import_snapshots.materialize_debian(previous.read_bytes(), prior, cache)
                         else:
@@ -177,12 +177,16 @@ def discover(root, work, mode, offline, cache=None):
                         else:
                             checkout(url, revision, target)
                     materialize(revision, here)
-                    if mode == "incremental" and old:
+                    if revision != old and old:
                         materialize(old, prior)
             changed |= revision != old
         original.append((path, revision))
         current.append((here if offline else Path("sources") / str(i), revision))
-        baseline.append((prior if offline else Path("baseline") / str(i), prior_revision))
+        if mode == "full" and prior_revision == "unavailable":
+            # An old moving snapshot without cached bytes is neither new nor comparable.
+            baseline.append(("", old))
+        else:
+            baseline.append((prior if offline else Path("baseline") / str(i), prior_revision))
     (work / "next.toml").write_text(config_text(text, original))
     (work / "current.toml").write_text(config_text(text, current))
     baseline_text = config_text(text, baseline)

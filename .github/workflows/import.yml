@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  DORN_REV: e08e2c7963250d75a506833bd48042a9ccd4d947c003de5da69219fa7615031d
+  DORN_REV: b4870cb6decc98ac56b977b868922a47a3f82a911ef3a848ef6c77e8297c9662
   IMPORT_RELEASE_LIMIT: '20'
 
 jobs:
@@ -99,8 +99,8 @@ jobs:
           git -C "$RUNNER_TEMP/dorn" checkout --detach FETCH_HEAD
           cargo build --locked --manifest-path "$RUNNER_TEMP/dorn/Cargo.toml" -p dorn-import
           cp -a packages git-index "$root/candidate/"
-          args=()
-          if [[ "$MODE" == incremental ]]; then args+=(--baseline-config "$root/baseline.toml"); fi
+          args=(--baseline-config "$root/baseline.toml")
+          if [[ "$MODE" == full ]]; then args+=(--full-reconciliation); fi
           # 24 hourly runs at 30 plus one full run at 150 stay below Dorn's 900/day ceiling.
           repology_budget=30
           if [[ "$MODE" == full ]]; then repology_budget=150; fi

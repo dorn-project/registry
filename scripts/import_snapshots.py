@@ -204,7 +204,7 @@ def materialize_debian(sources, target, cache):
                 if not path.exists():
                     dest.rename(path)
         if (path / "watch").is_file():
-            output = target / "metadata" / name / version / "debian"
+            output = target / "metadata" / name / version.replace(":", "_") / "debian"
             output.mkdir(parents=True)
             for file in path.iterdir():
                 (output / file.name).write_bytes(file.read_bytes())
