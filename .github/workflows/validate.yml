@@ -5,11 +5,75 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      docs: ${{ steps.classify.outputs.docs }}
+      renovate: ${{ steps.classify.outputs.renovate }}
+    steps:
+      - id: classify
+        env:
+          TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true docs=true renovate=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git init --object-format=sha256 .
+            git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+            auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w 0)"
+            git -c http.extraHeader="Authorization: Basic ${auth}" fetch --no-tags --filter=blob:none origin "$BASE" "$HEAD_SHA"
+            base=$(git merge-base "$BASE" "$HEAD_SHA")
+            git diff --name-only --no-renames -z "$base" "$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
+            code=false docs=false renovate=false
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                .github/*|dist/*|Cargo.toml|*/Cargo.toml|Cargo.lock|*/Cargo.lock|rust-toolchain|*/rust-toolchain|rust-toolchain.toml|*/rust-toolchain.toml|scripts/*|packages/*|*/packages/*|git-index/*|*/git-index/*|fixtures/*|examples/golden/*) code=true ;;
+                renovate.json) renovate=true ;;
+                docs/*|*.md) docs=true ;;
+                *) code=true ;;
+              esac
+            done < "$RUNNER_TEMP/changed-paths"
+          fi
+          printf 'code=%s\ndocs=%s\nrenovate=%s\n' "$code" "$docs" "$renovate" >> "$GITHUB_OUTPUT"
+
+  lightweight:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.renovate == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (SHA-256 repo)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w 0)"
+          git -c http.extraHeader="Authorization: Basic ${auth}" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Markdown and benchmark checks
+        if: needs.changes.outputs.docs == 'true'
+        run: |
+          python3 .github/check-markdown.py
+      - name: Validate Renovate configuration
+        if: needs.changes.outputs.renovate == 'true'
+        run: |
+          if [[ -f renovate.json ]]; then
+            npx --yes --package node@24.22.3 --package renovate@45.16.1 -- renovate-config-validator --strict --no-global renovate.json
+          fi
+
   validate:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       VALIDATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -45,3 +109,18 @@ jobs:
           else
             bash scripts/validate.sh
           fi
+
+  ci:
+    if: always()
+    needs: [changes, lightweight, validate]
+    runs-on: ubuntu-latest
+    env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      - run: |
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
