@@ -194,6 +194,45 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(applied.read_text(), "# new\n")
             self.assertEqual((root / "import/config.toml").read_text(), "# new\n")
 
+    def test_checkpoint_retries_failed_and_capped_sources_at_their_scanned_revisions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            candidate = work / "candidate"
+            sources = ("a-ready", "b-failed", "c-capped")
+            config = "".join(
+                f'[[sources]]\necosystem = "{name}"\npath = "{name}"\n'
+                f'upstream_url = "https://example.org/{name}"\nupstream_revision = "old"\n'
+                for name in sources
+            )
+            for name in sources:
+                release = {"version": "1.0.0", "build": {"patches": []},
+                           "source": {"blake3": name, "strip_components": 0},
+                           "features": {}, "dependencies": []}
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": [release]})
+                provenance = {"candidates": [{"ecosystem": name, "upstream_url": f"https://example.org/{name}"}]}
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"name": name, "versions": {"1.0.0": provenance}})
+            (root / "import").mkdir()
+            (root / "import/config.toml").write_text(config)
+            (work / "next.toml").write_text(config.replace('"old"', '"scanned"'))
+            entries = sync.plan(root, candidate, "dorn", "incremental", 0, 2)
+            self.assertEqual([entry["name"] for entry in entries], list(sources[:2]))
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            results["windows"][entries[1]["keys"]["windows"]] = "fail"
+            accepted, failures = sync.finalize(root, candidate, entries, results, "incremental")
+            self.assertEqual(len(failures), 1)
+            sync.advance_checkpoint(root, work, candidate, accepted)
+            saved = tomllib.loads((root / sync.APPLIED_CONFIG).read_text())["sources"]
+            self.assertEqual([src["upstream_revision"] for src in saved], ["scanned", "old", "old"])
+            retry = root / "retry"
+            retry.mkdir()
+            self.assertTrue(sync.discover(root, retry, "incremental", offline=True))
+            current = tomllib.loads((retry / "current.toml").read_text())["sources"]
+            baseline = tomllib.loads((retry / "baseline.toml").read_text())["sources"]
+            self.assertEqual([src["upstream_revision"] for src in current], ["scanned"] * 3)
+            self.assertEqual([src["ecosystem"] for src in baseline], ["a-ready"])
+
     def test_git_metadata_uses_pinned_commits_and_reuses_cache(self):
         snapshots = sync.import_snapshots
         with tempfile.TemporaryDirectory() as tmp:

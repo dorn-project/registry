@@ -25,6 +25,7 @@ SNAPSHOTS = {
 GIT_METADATA = {"arch", "conda-forge"}
 OVERRIDES = {"wrapdb": "wrapdb_licenses", "hunter": "hunter_licenses", "cget": "cget_licenses"}
 APPLIED_CONFIG = Path("import/applied.toml")
+PENDING_SOURCES = Path("import/pending-sources.json")
 
 
 def run(*args, **kwargs):
@@ -111,6 +112,10 @@ def config_text(text, sources):
     return "[[sources]]".join(blocks)
 
 
+def source_key(source):
+    return source["ecosystem"], source["upstream_url"]
+
+
 def checkout(url, revision, target):
     target.mkdir(parents=True)
     run("git", "init", "-q", str(target))
@@ -148,7 +153,7 @@ def discover(root, work, mode, offline, cache=None):
     has_applied = applied.is_file()
     prior_text = applied.read_text() if has_applied else text
     previous = tomllib.loads(prior_text)
-    source_key = lambda src: (src["ecosystem"], src["upstream_url"])
+    pending = {(ecosystem, url): revision for ecosystem, url, revision in load(root / PENDING_SOURCES, [])}
     old_sources = {source_key(src): (i, src) for i, src in enumerate(previous["sources"])
                    if src.get("enabled", True)}
     original, current, inputs = [], [], []
@@ -156,25 +161,36 @@ def discover(root, work, mode, offline, cache=None):
     changed = False
     for i, source in enumerate(config["sources"]):
         ecosystem, url = source_key(source)
-        revision, data = source["upstream_revision"], None
+        retry = pending.get((ecosystem, url))
+        revision, data = retry or source["upstream_revision"], None
         override = OVERRIDES.get(ecosystem)
         old = old_sources.get((ecosystem, url))
-        if not has_applied and override and config.get(override):
+        if retry or (not has_applied and override and config.get(override)):
             old = None
         enabled = source.get("enabled", True)
         if enabled and not offline:
             if ecosystem == "debian":
-                revision, data = import_snapshots.debian_sources(url)
+                index = cache / "debian-indices" / (retry or "")
+                if retry and index.is_file():
+                    revision, data = retry, index.read_bytes()
+                else:
+                    revision, data = import_snapshots.debian_sources(url)
             elif ecosystem in SNAPSHOTS:
                 _, endpoint = SNAPSHOTS[ecosystem]
-                with urllib.request.urlopen(endpoint, timeout=60) as response:
-                    data = response.read(128 * 1024 * 1024 + 1)
-                if len(data) > 128 * 1024 * 1024:
-                    raise ValueError(f"snapshot too large: {endpoint}")
-                revision = hashlib.sha256(data).hexdigest()
+                saved = cache / "http-snapshots" / digest([ecosystem, url])
+                if retry and saved.is_file() and hashlib.sha256(saved.read_bytes()).hexdigest() == retry:
+                    revision, data = retry, saved.read_bytes()
+                else:
+                    with urllib.request.urlopen(endpoint, timeout=60) as response:
+                        data = response.read(128 * 1024 * 1024 + 1)
+                    if len(data) > 128 * 1024 * 1024:
+                        raise ValueError(f"snapshot too large: {endpoint}")
+                    revision = hashlib.sha256(data).hexdigest()
             else:
-                revision = run("git", "ls-remote", "--exit-code", url, "HEAD",
-                               capture_output=True, text=True).stdout.split()[0]
+                revision = retry or run("git", "ls-remote", "--exit-code", url, "HEAD",
+                                        capture_output=True, text=True).stdout.split()[0]
+            if retry and retry != revision:
+                raise ValueError(f"cached pending snapshot unavailable: {url} at {retry}")
         here = root / source["path"] if offline else Path("sources") / str(i)
         original.append((source["path"], revision))
         current.append((here, revision))
@@ -209,6 +225,9 @@ def discover(root, work, mode, offline, cache=None):
                     if entry.name not in {revision, old_revision}:
                         entry.unlink()
             elif ecosystem in SNAPSHOTS:
+                saved = cache / "http-snapshots" / digest([ecosystem, url])
+                saved.parent.mkdir(exist_ok=True)
+                saved.write_bytes(data)
                 (work / here).mkdir(parents=True)
                 (work / here / SNAPSHOTS[ecosystem][0]).write_bytes(data)
             else:
@@ -340,6 +359,34 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
     return accepted, failures
 
 
+def advance_checkpoint(root, work, candidate, accepted):
+    published = set(dict(releases(root))) | set(accepted)
+    pending = set()
+    for (name, version), release in releases(candidate, published=False):
+        if (name, version) in published:
+            continue
+        provenance = load(candidate / "import/provenance" / f"{name}.json")["versions"][version]
+        pending.update(source_key(source) for source in provenance["candidates"])
+    text = (work / "next.toml").read_text()
+    config_path, applied = root / "import/config.toml", root / APPLIED_CONFIG
+    prior = applied if applied.is_file() else config_path
+    old = ({source_key(src): src["upstream_revision"] for src in tomllib.loads(prior.read_text()).get("sources", [])}
+           if prior.is_file() else {})
+    sources = tomllib.loads(text).get("sources", [])
+    checkpoint = config_text(text, [
+        (src["path"], old.get(source_key(src), src["upstream_revision"])
+         if source_key(src) in pending else src["upstream_revision"])
+        for src in sources
+    ])
+    config_path.write_text(checkpoint)
+    applied.write_text(checkpoint)
+    if pending:
+        write(root / PENDING_SOURCES, sorted((*source_key(src), src["upstream_revision"])
+                                            for src in sources if source_key(src) in pending))
+    else:
+        (root / PENDING_SOURCES).unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("discover", "plan", "validate", "finalize"))
@@ -380,8 +427,7 @@ def main():
             dry_run_record=work / RECORD.name if args.dry_run else None,
         )
         if args.mode != "revalidate" and not args.dry_run:
-            shutil.copyfile(work / "next.toml", root / "import/config.toml")
-            shutil.copyfile(work / "next.toml", root / APPLIED_CONFIG)
+            advance_checkpoint(root, work, candidate, accepted)
         (work / "failures.txt").write_text("\n".join(failures) + ("\n" if failures else ""))
         status = "Would accept" if args.dry_run else "Accepted"
         print(f"{status} {len(accepted)} releases; {len(failures)} did not pass.")
