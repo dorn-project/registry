@@ -20,7 +20,7 @@ packages/<name>/v-<version-hash>/
   patches/0001.patch              # only if listed in build.patches
   patches/0002.patch
   ...
-import/                           # ecosystem tooling/config/reports; not trusted as runtime input
+import/                           # importer configuration and provenance; not a runtime input
 ```
 
 The [schemas](spec/) describe the shape of the two JSON documents; the
@@ -29,7 +29,6 @@ below also apply (e.g. parsed SemVer, cfg and digest checks).
 Only these derived paths are looked up; metadata never supplies arbitrary Git
 file paths. Read raw bytes from ordinary Git file blobs (mode `100644`) at one
 commit. Do not follow Git symlinks, gitlinks, filters or worktree substitutions.
-The ecosystem owner owns `packages/**` and `import/**` in production.
 
 A name has one to four slash-separated segments. Each matches
 `[a-z][a-z0-9_-]{0,63}` and is not a DOS device name (`con`, `prn`,
