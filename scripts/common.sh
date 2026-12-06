@@ -49,7 +49,7 @@ fi
 printf 'published baseline: %s\n' "$base"
 
 # Keep the exact maintainer revision pinned, not a moving branch.
-dorn_rev=d4cd573e78cfe26421dd520334db4995e191641a8480b887dcf292d52451d85b
+dorn_rev=93eb920d0691e37d04b3fc6376ce871f9336cb20935e573e63af96f555d72da7
 if [[ -n ${DORN_INDEX:-} ]]; then
     dorn_index=$(command -v -- "$DORN_INDEX")
 else
