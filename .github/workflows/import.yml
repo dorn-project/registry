@@ -11,6 +11,14 @@ on:
         type: choice
         options: [incremental, full, revalidate]
         default: incremental
+      dry_run:
+        description: Run validation without updating the registry
+        type: boolean
+        default: true
+      test_revalidation_issue:
+        description: In a dry run, open and close a test revalidation issue
+        type: boolean
+        default: false
 
 concurrency:
   group: scheduled-registry-import
@@ -25,6 +33,7 @@ env:
 
 jobs:
   discover:
+    if: inputs.dry_run || vars.REGISTRY_IMPORT_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
       MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
@@ -138,6 +147,8 @@ jobs:
           - { os: macos-latest, platform: macos }
           - { os: windows-latest, platform: windows }
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     defaults:
       run:
         shell: bash
@@ -184,6 +195,7 @@ jobs:
     env:
       BASE: ${{ needs.discover.outputs.base }}
       MODE: ${{ needs.discover.outputs.mode }}
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -195,6 +207,7 @@ jobs:
           pattern: result-*
           path: ${{ runner.temp }}/results
       - id: publish
+        shell: bash
         run: |
           git init --object-format=sha256 .
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
@@ -214,11 +227,14 @@ jobs:
               cp "$result" "$root/results/$platform/"
             fi
           done
-          python3 scripts/import-sync.py finalize --work "$root" --mode "$MODE"
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          python3 scripts/import-sync.py finalize --work "$root" --mode "$MODE" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           if [[ -s "$root/failures.txt" ]]; then
             echo 'failures=true' >> "$GITHUB_OUTPUT"
             cat "$root/failures.txt" >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [[ "$DRY_RUN" == true ]]; then exit 0; fi
           export VALIDATE_BASE="$BASE"
           if [[ -n "$(git status --porcelain -- packages)" ]]; then bash scripts/publish.sh; fi
           bash scripts/validate.sh
@@ -228,6 +244,7 @@ jobs:
               commit -m "Sync registry ($MODE)"
           fi
       - name: Push verified data
+        if: ${{ !inputs.dry_run }}
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -236,6 +253,14 @@ jobs:
             echo "::add-mask::$auth"
             git -c http.extraHeader="Authorization: Basic $auth" push origin HEAD:refs/heads/main
           fi
+      - if: inputs.dry_run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dry-run-validation
+          path: |
+            ${{ runner.temp }}/sync/validation.json
+            ${{ runner.temp }}/sync/plan.json
+          if-no-files-found: error
       - if: steps.publish.outputs.failures == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -244,16 +269,32 @@ jobs:
 
   report-revalidation:
     needs: [discover, publish]
-    if: needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'
+    if: >-
+      needs.publish.result == 'success' &&
+      ((inputs.dry_run && inputs.test_revalidation_issue) ||
+       (!inputs.dry_run && needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - if: ${{ !inputs.dry_run }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: validation-failures
       - env:
           GH_TOKEN: ${{ github.token }}
+          TEST_ISSUE: ${{ inputs.dry_run && inputs.test_revalidation_issue && 'true' || 'false' }}
         run: |
+          title="Registry revalidation failed ($(date -u +%F))"
+          if [[ "$TEST_ISSUE" == true ]]; then
+            title="[TEST] Registry revalidation failure reporting (run $GITHUB_RUN_ID)"
+            printf '%s\n' 'Synthetic failure for the no-publish workflow test; no package actually failed for this issue.' > failures.txt
+          fi
           printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> failures.txt
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "Registry revalidation failed ($(date -u +%F))" --body-file failures.txt
+          issue=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file failures.txt)
+          if [[ "$TEST_ISSUE" == true ]]; then
+            gh issue close "$issue" --repo "$GITHUB_REPOSITORY"
+            printf 'Opened and closed test revalidation issue: %s\n' "$issue" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' "$issue"
+          fi

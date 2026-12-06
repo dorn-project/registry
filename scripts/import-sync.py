@@ -282,7 +282,7 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
     write(output, record)
 
 
-def finalize(root, candidate, entries, results, mode):
+def finalize(root, candidate, entries, results, mode, dry_run_record=None):
     record = load(root / RECORD, {})
     proposed = dict(releases(candidate, published=False))
     failures, accepted = [], []
@@ -298,9 +298,12 @@ def finalize(root, candidate, entries, results, mode):
         if failed:
             failures.append(f"{item[0]}@{item[1]}: build validation failed on {', '.join(failed)}")
         elif mode != "revalidate":
-            copy_release(candidate, root, item, proposed[item])
+            if dry_run_record is None:
+                copy_release(candidate, root, item, proposed[item])
             accepted.append(item)
-    if entries:
+    if dry_run_record is not None:
+        write(dry_run_record, record)
+    elif entries:
         write(root / RECORD, record)
     return accepted, failures
 
@@ -318,6 +321,7 @@ def main():
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--snapshot-cache", type=Path)
     parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--dry-run", action="store_true", help="Write a proposed validation record without updating the registry")
     args = parser.parse_args()
     root, work = args.root.resolve(), args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -341,11 +345,13 @@ def main():
         accepted, failures = finalize(
             root, candidate, load(plan_path),
             {p: load(work / "results" / p / "result.json", {}) for p in PLATFORMS}, args.mode,
+            dry_run_record=work / RECORD.name if args.dry_run else None,
         )
-        if args.mode != "revalidate":
+        if args.mode != "revalidate" and not args.dry_run:
             shutil.copyfile(work / "next.toml", root / "import/config.toml")
         (work / "failures.txt").write_text("\n".join(failures) + ("\n" if failures else ""))
-        print(f"Accepted {len(accepted)} releases; {len(failures)} did not pass.")
+        status = "Would accept" if args.dry_run else "Accepted"
+        print(f"{status} {len(accepted)} releases; {len(failures)} did not pass.")
 
 
 if __name__ == "__main__":

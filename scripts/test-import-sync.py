@@ -15,6 +15,31 @@ spec.loader.exec_module(sync)
 
 
 class ImportSyncTest(unittest.TestCase):
+    def test_dry_run_writes_validation_artifact_without_changing_registry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "registry"
+            work = Path(tmp) / "work"
+            record = root / sync.RECORD
+            sync.write(record, {"old": "pass"})
+            config = root / "import/config.toml"
+            config.write_text("# unchanged\n")
+            keys = {p: f"new-{p}" for p in sync.PLATFORMS}
+            sync.write(work / "plan.json", [{
+                "name": "fixture", "version": "1.0.0", "keys": keys, "todo": list(keys),
+            }])
+            for platform, key in keys.items():
+                sync.write(work / "results" / platform / "result.json", {key: "pass"})
+            argv = ["import-sync.py", "finalize", "--root", str(root), "--work", str(work),
+                    "--mode", "full", "--dry-run"]
+            with patch("sys.argv", argv), patch("builtins.print"):
+                sync.main()
+            self.assertEqual(sync.load(work / "validation.json"),
+                             {"old": "pass", **{k: "pass" for k in keys.values()}})
+            self.assertEqual(sync.load(record), {"old": "pass"})
+            self.assertEqual(config.read_text(), "# unchanged\n")
+            self.assertFalse((root / "packages").exists())
+            self.assertEqual((work / "failures.txt").read_text(), "")
+
     def test_publication_needs_all_three_platforms(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"
