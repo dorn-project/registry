@@ -129,7 +129,7 @@ jobs:
           printf 'count=%s\n' "$count" >> "$GITHUB_OUTPUT"
           cd "$RUNNER_TEMP/sync"
           files=(plan.json)
-          if [[ "$MODE" != revalidate ]]; then files+=(next.toml candidate/packages candidate/import); fi
+          if [[ "$MODE" != revalidate ]]; then files+=(next.toml discovery-failures.json candidate/packages candidate/import); fi
           tar -cf "$RUNNER_TEMP/proposal.tar" "${files[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

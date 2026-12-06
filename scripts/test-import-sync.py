@@ -10,6 +10,7 @@ import tempfile
 import tomllib
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 
 spec = importlib.util.spec_from_file_location("import_sync", Path(__file__).with_name("import-sync.py"))
@@ -251,6 +252,59 @@ class ImportSyncTest(unittest.TestCase):
             baseline = tomllib.loads((retry / "baseline.toml").read_text())["sources"]
             self.assertEqual([src["upstream_revision"] for src in current], ["scanned"] * 3)
             self.assertEqual([src["ecosystem"] for src in baseline], ["a-ready"])
+
+    def test_arch_batches_are_paced_and_retry_transient_http_errors(self):
+        snapshots = sync.import_snapshots
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            index = root / "index"
+            channels = ("core-any", "core-x86_64", "extra-any", "extra-x86_64")
+            for channel in channels:
+                (index / channel).mkdir(parents=True)
+            revision = "a" * 40
+            for i in range(13):
+                (index / channels[0] / f"fixture{i}").write_text(f"fixture{i} 1.0 1.0 {revision}\n")
+            def transient(code, headers):
+                return HTTPError("https://example.org", code, "fixture", headers, None)
+            with patch.object(snapshots.time, "sleep") as sleep, \
+                 patch.object(snapshots, "download", side_effect=[
+                     transient(429, {"Retry-After": "3"}), transient(503, {}), b"{}"]):
+                self.assertEqual(snapshots.arch_download("fixture"), b"{}")
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [3, 2])
+            with patch.object(snapshots.time, "sleep") as sleep, \
+                 patch.object(snapshots, "arch_blobs", side_effect=lambda pkg: [b"metadata"] * len(pkg)) as blobs:
+                snapshots.materialize_arch(index, root / "arch", root / "cache")
+                self.assertEqual([len(call.args[0]) for call in blobs.call_args_list], [12, 1])
+                sleep.assert_called_once_with(1)
+
+    def test_failed_discovery_source_does_not_block_healthy_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            work.mkdir()
+            path = root / "import/config.toml"
+            path.parent.mkdir()
+            path.write_text("".join(
+                f'[[sources]]\necosystem = "{name}"\npath = "{name}"\n'
+                f'upstream_url = "https://example.org/{name}"\nupstream_revision = "old"\n'
+                for name in ("arch", "vcpkg")
+            ))
+            def materialize(source, revision, data, here, *args):
+                if source["ecosystem"] == "arch":
+                    raise ValueError("GraphQL unavailable")
+                here.mkdir(parents=True)
+                return False
+            with patch.object(sync, "probe_source", return_value=("new", None)), \
+                 patch.object(sync, "stage_source", side_effect=materialize):
+                self.assertTrue(sync.discover(root, work, "incremental", offline=False))
+            current = tomllib.loads((work / "current.toml").read_text())["sources"]
+            self.assertFalse(current[0]["enabled"])
+            self.assertTrue((work / "sources/1").is_dir())
+            self.assertEqual(sync.load(work / sync.DISCOVERY_FAILURES),
+                             [["arch", "https://example.org/arch", "GraphQL unavailable"]])
+            sync.advance_checkpoint(root, work, work / "candidate", [])
+            applied = tomllib.loads((root / sync.APPLIED_CONFIG).read_text())["sources"]
+            self.assertEqual([src["upstream_revision"] for src in applied], ["old", "new"])
 
     def test_git_metadata_uses_pinned_commits_and_reuses_cache(self):
         snapshots = sync.import_snapshots

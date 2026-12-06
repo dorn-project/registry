@@ -11,6 +11,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import time
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -55,6 +56,20 @@ def arch_slug(name):
     return name.replace("+", "plus")
 
 
+def arch_download(request):
+    for attempt in range(4):
+        try:
+            return download(request, 16 * 1024 * 1024)
+        except HTTPError as error:
+            if attempt == 3 or not (error.code == 429 or 500 <= error.code < 600):
+                raise
+            delay = error.headers.get("Retry-After", "")
+            delay = int(delay) if delay.isdecimal() else 0
+            if delay > 60:
+                raise
+            time.sleep(max(2 ** attempt, delay))
+
+
 def arch_blobs(packages):
     projects = []
     for i, (name, revision) in enumerate(packages):
@@ -64,7 +79,7 @@ def arch_blobs(packages):
     request = Request("https://gitlab.archlinux.org/api/graphql",
                       json.dumps({"query": "{" + "".join(projects) + "}"}).encode(),
                       {"Content-Type": "application/json"})
-    response = json.loads(download(request, 16 * 1024 * 1024))
+    response = json.loads(arch_download(request))
     if response.get("errors"):
         raise ValueError(f"Arch metadata query failed: {response['errors']}")
     for i in range(len(packages)):
@@ -95,12 +110,13 @@ def materialize_arch(index, target, cache):
         else:
             missing.append((name, revision))
 
-    def batch(packages):
-        for (name, revision), blob in zip(packages, arch_blobs(packages), strict=True):
-            copy(name, revision, blob)
-
     # Twelve projects stay below GitLab's unauthenticated GraphQL complexity limit (200).
-    materialize_all(batch, (missing[i:i + 12] for i in range(0, len(missing), 12)), workers=4)
+    for i in range(0, len(missing), 12):
+        if i:
+            time.sleep(1)
+        batch = missing[i:i + 12]
+        for (name, revision), blob in zip(batch, arch_blobs(batch), strict=True):
+            copy(name, revision, blob)
 
 
 def materialize_git(ecosystem, index, target, cache):

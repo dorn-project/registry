@@ -2,11 +2,14 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import lzma
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+import tarfile
 import tempfile
 import tomllib
 import urllib.request
@@ -26,6 +29,8 @@ GIT_METADATA = {"arch", "conda-forge"}
 OVERRIDES = {"wrapdb": "wrapdb_licenses", "hunter": "hunter_licenses", "cget": "cget_licenses"}
 APPLIED_CONFIG = Path("import/applied.toml")
 PENDING_SOURCES = Path("import/pending-sources.json")
+DISCOVERY_FAILURES = "discovery-failures.json"
+SOURCE_ERRORS = (OSError, subprocess.CalledProcessError, ValueError, KeyError, lzma.LZMAError, tarfile.TarError)
 
 
 def run(*args, **kwargs):
@@ -100,7 +105,7 @@ def copy_release(source, target, item, release):
         shutil.copytree(source / sidecar, target / sidecar)
 
 
-def config_text(text, sources):
+def config_text(text, sources, disabled=()):
     blocks = re.split(r"(?m)^\[\[sources\]\]$", text)
     if len(blocks) != len(sources) + 1:
         raise ValueError("expected one [[sources]] block per source")
@@ -109,6 +114,10 @@ def config_text(text, sources):
             blocks[i], count = re.subn(rf"(?m)^{field}\s*=.*$", lambda _: f"{field} = {json.dumps(str(value))}", blocks[i])
             if count != 1:
                 raise ValueError(f"invalid {field} in source {i}")
+        if i - 1 in disabled:
+            blocks[i], count = re.subn(r"(?m)^enabled\s*=.*$", "enabled = false", blocks[i])
+            if not count:
+                blocks[i] = "\nenabled = false" + blocks[i]
     return "[[sources]]".join(blocks)
 
 
@@ -142,6 +151,74 @@ def materialize_git(source, revision, target, cache):
     return path
 
 
+def probe_source(source, retry, cache):
+    ecosystem, url = source_key(source)
+    if ecosystem == "debian":
+        index = cache / "debian-indices" / (retry or "")
+        if retry and index.is_file():
+            return retry, index.read_bytes()
+        revision, data = import_snapshots.debian_sources(url)
+    elif ecosystem in SNAPSHOTS:
+        _, endpoint = SNAPSHOTS[ecosystem]
+        saved = cache / "http-snapshots" / digest([ecosystem, url])
+        if retry and saved.is_file():
+            data = saved.read_bytes()
+            if hashlib.sha256(data).hexdigest() == retry:
+                return retry, data
+        with urllib.request.urlopen(endpoint, timeout=60) as response:
+            data = response.read(128 * 1024 * 1024 + 1)
+        if len(data) > 128 * 1024 * 1024:
+            raise ValueError(f"snapshot too large: {endpoint}")
+        revision = hashlib.sha256(data).hexdigest()
+    else:
+        if retry:
+            return retry, None
+        refs = run("git", "ls-remote", "--exit-code", url, "HEAD",
+                   capture_output=True, text=True).stdout.split()
+        if not refs:
+            raise ValueError(f"no Git HEAD for {url}")
+        return refs[0], None
+    if retry and retry != revision:
+        raise ValueError(f"cached pending snapshot unavailable: {url} at {retry}")
+    return revision, data
+
+
+def stage_source(source, revision, data, here, old_revision, prior, cache):
+    ecosystem, url = source_key(source)
+    if ecosystem == "debian":
+        indices = cache / "debian-indices"
+        indices.mkdir(exist_ok=True)
+        index = indices / revision
+        import_snapshots.materialize_debian(data, here, cache)
+        if not index.is_file():
+            index.write_bytes(data)
+        old_index = indices / old_revision
+        comparable = (revision != old_revision and re.fullmatch(r"[0-9a-f]{64}", old_revision)
+                      and old_index.is_file())
+        if comparable:
+            import_snapshots.materialize_debian(old_index.read_bytes(), prior, cache)
+        for entry in indices.iterdir():
+            if entry.name not in {revision, old_revision}:
+                entry.unlink()
+        return comparable
+    if ecosystem in SNAPSHOTS:
+        saved = cache / "http-snapshots" / digest([ecosystem, url])
+        saved.parent.mkdir(exist_ok=True)
+        saved.write_bytes(data)
+        here.mkdir(parents=True)
+        (here / SNAPSHOTS[ecosystem][0]).write_bytes(data)
+        return False
+    saved = materialize_git(source, revision, here, cache)
+    keep = {saved}
+    comparable = bool(old_revision and old_revision != revision)
+    if comparable:
+        keep.add(materialize_git(source, old_revision, prior, cache))
+    for entry in saved.parent.iterdir():
+        if entry not in keep:
+            shutil.rmtree(entry)
+    return comparable
+
+
 def discover(root, work, mode, offline, cache=None):
     if cache is None:
         cache = work.parent / "source-metadata-cache"
@@ -158,6 +235,14 @@ def discover(root, work, mode, offline, cache=None):
                    if src.get("enabled", True)}
     original, current, inputs = [], [], []
     baseline = [("", src["upstream_revision"]) for src in previous["sources"]]
+    failures, disabled = [], set()
+
+    def skip(i, source, error):
+        ecosystem, url = source_key(source)
+        print(f"Skipping {ecosystem} ({url}): {error}", file=sys.stderr)
+        failures.append((ecosystem, url, str(error)))
+        disabled.add(i)
+
     changed = False
     for i, source in enumerate(config["sources"]):
         ecosystem, url = source_key(source)
@@ -165,82 +250,41 @@ def discover(root, work, mode, offline, cache=None):
         revision, data = retry or source["upstream_revision"], None
         override = OVERRIDES.get(ecosystem)
         old = old_sources.get((ecosystem, url))
-        if retry or (not has_applied and override and config.get(override)):
+        if (ecosystem, url) in pending or (not has_applied and override and config.get(override)):
             old = None
         enabled = source.get("enabled", True)
         if enabled and not offline:
-            if ecosystem == "debian":
-                index = cache / "debian-indices" / (retry or "")
-                if retry and index.is_file():
-                    revision, data = retry, index.read_bytes()
-                else:
-                    revision, data = import_snapshots.debian_sources(url)
-            elif ecosystem in SNAPSHOTS:
-                _, endpoint = SNAPSHOTS[ecosystem]
-                saved = cache / "http-snapshots" / digest([ecosystem, url])
-                if retry and saved.is_file() and hashlib.sha256(saved.read_bytes()).hexdigest() == retry:
-                    revision, data = retry, saved.read_bytes()
-                else:
-                    with urllib.request.urlopen(endpoint, timeout=60) as response:
-                        data = response.read(128 * 1024 * 1024 + 1)
-                    if len(data) > 128 * 1024 * 1024:
-                        raise ValueError(f"snapshot too large: {endpoint}")
-                    revision = hashlib.sha256(data).hexdigest()
-            else:
-                revision = retry or run("git", "ls-remote", "--exit-code", url, "HEAD",
-                                        capture_output=True, text=True).stdout.split()[0]
-            if retry and retry != revision:
-                raise ValueError(f"cached pending snapshot unavailable: {url} at {retry}")
+            try:
+                revision, data = probe_source(source, retry, cache)
+            except SOURCE_ERRORS as error:
+                skip(i, source, error)
         here = root / source["path"] if offline else Path("sources") / str(i)
         original.append((source["path"], revision))
         current.append((here, revision))
-        if enabled:
+        if enabled and i not in disabled:
             changed |= old is None or revision != old[1]["upstream_revision"]
             changed |= override is not None and config.get(override, {}) != previous.get(override, {})
-            inputs.append((source, revision, data, here, old))
+            inputs.append((i, source, revision, data, here, old))
 
     if changed or mode == "full":
-        for source, revision, data, here, old in inputs:
-            ecosystem, url = source_key(source)
+        for i, source, revision, data, here, old in inputs:
             old_revision = old[1]["upstream_revision"] if old else ""
             prior = Path("baseline") / str(old[0]) if old else None
             if old and revision == old_revision:
                 baseline[old[0]] = (here, old_revision)
             if offline:
                 continue
-            if ecosystem == "debian":
-                indices = cache / "debian-indices"
-                indices.mkdir(exist_ok=True)
-                index = indices / revision
-                import_snapshots.materialize_debian(
-                    index.read_bytes() if index.is_file() else data, work / here, cache)
-                if not index.is_file():
-                    index.write_bytes(data)
-                if re.fullmatch(r"[0-9a-f]{64}", old_revision) and old_revision != revision:
-                    old_index = indices / old_revision
-                    if old_index.is_file():
-                        import_snapshots.materialize_debian(old_index.read_bytes(), work / prior, cache)
-                        baseline[old[0]] = (prior, old_revision)
-                for entry in indices.iterdir():
-                    if entry.name not in {revision, old_revision}:
-                        entry.unlink()
-            elif ecosystem in SNAPSHOTS:
-                saved = cache / "http-snapshots" / digest([ecosystem, url])
-                saved.parent.mkdir(exist_ok=True)
-                saved.write_bytes(data)
-                (work / here).mkdir(parents=True)
-                (work / here / SNAPSHOTS[ecosystem][0]).write_bytes(data)
-            else:
-                saved = materialize_git(source, revision, work / here, cache)
-                keep = {saved}
-                if old_revision and old_revision != revision:
-                    keep.add(materialize_git(source, old_revision, work / prior, cache))
+            try:
+                if stage_source(source, revision, data, work / here, old_revision,
+                                work / prior if prior is not None else None, cache):
                     baseline[old[0]] = (prior, old_revision)
-                for entry in saved.parent.iterdir():
-                    if entry not in keep:
-                        shutil.rmtree(entry)
+            except SOURCE_ERRORS as error:
+                skip(i, source, error)
+                if old:
+                    baseline[old[0]] = ("", old_revision)
     (work / "next.toml").write_text(config_text(text, original))
-    (work / "current.toml").write_text(config_text(text, current))
+    (work / "current.toml").write_text(config_text(text, current, disabled))
+    write(work / DISCOVERY_FAILURES, failures)
     blocks = re.split(r"(?m)^\[\[sources\]\]$", config_text(prior_text, baseline))
     (work / "baseline.toml").write_text("[[sources]]".join(
         [blocks[0]] + [block for block, (path, rev) in zip(blocks[1:], baseline)
@@ -378,16 +422,20 @@ def advance_checkpoint(root, work, candidate, accepted):
     old = ({source_key(src): src["upstream_revision"] for src in tomllib.loads(prior.read_text()).get("sources", [])}
            if prior.is_file() else {})
     sources = tomllib.loads(text).get("sources", [])
+    skipped = {(ecosystem, url) for ecosystem, url, _ in load(work / DISCOVERY_FAILURES, [])}
+    prior_retries = {(ecosystem, url): revision for ecosystem, url, revision in load(root / PENDING_SOURCES, [])}
+    retries = {key: prior_retries.get(key) for key in skipped}
+    retries.update((source_key(src), src["upstream_revision"]) for src in sources if source_key(src) in pending)
+    unchanged = skipped | pending
     checkpoint = config_text(text, [
         (src["path"], old.get(source_key(src), src["upstream_revision"])
-         if source_key(src) in pending else src["upstream_revision"])
+         if source_key(src) in unchanged else src["upstream_revision"])
         for src in sources
     ])
     config_path.write_text(checkpoint)
     applied.write_text(checkpoint)
-    if pending:
-        write(root / PENDING_SOURCES, sorted((*source_key(src), src["upstream_revision"])
-                                            for src in sources if source_key(src) in pending))
+    if retries:
+        write(root / PENDING_SOURCES, [(*key, retries[key]) for key in sorted(retries)])
     else:
         (root / PENDING_SOURCES).unlink(missing_ok=True)
 
