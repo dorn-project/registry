@@ -421,6 +421,27 @@ def commit_validation_snapshot(root, shelf):
         "user.email=registry@example.invalid", "commit", "-qm", "Validation snapshot")
 
 
+def run_validation(*args, timeout, **kwargs):
+    if sys.platform != "win32":
+        return run(*args, timeout=timeout, **kwargs)
+
+    with subprocess.Popen(args, **kwargs) as process:
+        try:
+            status = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # Kill compiler descendants while Dorn is still available as the tree root.
+            try:
+                subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                               stdout=kwargs["stdout"], stderr=subprocess.STDOUT)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                process.wait()
+            raise
+        if status:
+            raise subprocess.CalledProcessError(status, args)
+
+
 def validate(root, candidate, plan_path, dorn, index, platform, output):
     record = {}
     published = dict(releases(root))
@@ -430,6 +451,7 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
     batch = {item: proposed[item] for item in planned if item not in published}
     reports = output.parent / "logs"
     reports.mkdir(parents=True, exist_ok=True)
+    write(output, record)
     for i, (item, entry) in enumerate(zip(planned, entries, strict=True)):
         if platform not in entry["todo"]:
             continue
@@ -469,17 +491,17 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                        if not k.upper().startswith(("GITHUB_", "ACTIONS_", "RUNNER_"))}
                 args = (dorn, "--cache-dir", str(temp / "cache"), "--allow-unsandboxed")
                 kwargs = dict(cwd=temp, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=600)
-                run(*args, "lock", **kwargs)
+                run_validation(*args, "lock", **kwargs)
                 with (temp / "dorn.lock").open("rb") as locked:
                     if not any((p["name"], p["version"]) == item for p in tomllib.load(locked)["package"]):
                         raise ValueError(f"lockfile does not contain {name}@{version}")
-                run(*args, "build", **kwargs)
+                run_validation(*args, "build", **kwargs)
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError) as error:
                 log.write(f"\n{error}\n".encode())
                 record[entry["keys"][platform]] = "fail"
             else:
                 record[entry["keys"][platform]] = "pass"
-    write(output, record)
+            write(output, record)
 
 
 def finalize(root, candidate, entries, results, mode, dry_run_record=None):
