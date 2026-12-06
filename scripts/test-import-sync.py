@@ -247,6 +247,31 @@ class ImportSyncTest(unittest.TestCase):
                 self.assertEqual([item["version"] for item in entries],
                                  [f"1.0.{i}" for i in range(20)])
 
+    def test_cap_does_not_separate_a_release_from_its_required_proposed_closure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            build = {"patches": []}
+            source = {"blake3": "fixture", "strip_components": 1}
+            payload = {"build": build, "source": source, "features": {}}
+            for name, version, deps in (
+                ("app", "1.0.0", [{"name": "library", "req": ">=2, <3"}]),
+                ("library", "2.0.0+dorn.1", [{"name": "runtime", "req": "*"}]),
+                ("runtime", "1.0.0", []),
+            ):
+                sync.write(candidate / f"packages/{name}/index.json", {
+                    "name": name, "versions": [dict(payload, version=version, dependencies=deps)],
+                })
+            sync.write(root / "git-index/v1/packages/library.json", {
+                "name": "library", "versions": [dict(payload, version="1.0.0", dependencies=[])],
+            })
+            limited = sync.plan(root, candidate, "dorn", "incremental", 0, 2)
+            self.assertEqual([entry["name"] for entry in limited], ["library", "runtime"])
+            complete = sync.plan(root, candidate, "dorn", "incremental", 0, 3)
+            self.assertEqual([entry["name"] for entry in complete], ["app", "library", "runtime"])
+            sync.write(root / sync.RECORD, {key: "fail" for key in limited[0]["keys"].values()})
+            unblocked = sync.plan(root, candidate, "dorn", "incremental", 0, 3)
+            self.assertEqual([entry["name"] for entry in unblocked], ["runtime"])
+
     def test_full_discovery_keeps_comparable_and_unavailable_baselines(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

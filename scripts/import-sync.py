@@ -157,6 +157,16 @@ def proposed_dependencies(proposed, published, batch=()):
     return graph
 
 
+def dependency_closure(item, graph):
+    seen, todo = set(), [item]
+    while todo:
+        current = todo.pop()
+        if current not in seen:
+            seen.add(current)
+            todo.extend(graph.get(current, ()))
+    return seen
+
+
 def copy_release(source, target, item, release):
     name, version = item
     path = Path("packages") / name / "index.json"
@@ -374,9 +384,9 @@ def discover(root, work, mode, offline, cache=None, run_unchanged=False):
 def plan(root, candidate, revision, mode, day, limit):
     old = dict(releases(root))
     record = load(root / RECORD, {})
-    source = old.items() if mode == "revalidate" else releases(candidate, published=False)
-    selected = []
-    for item, release in source:
+    source = old if mode == "revalidate" else dict(releases(candidate, published=False))
+    entries = {}
+    for item, release in source.items():
         if mode == "revalidate":
             if bucket(*item) != day:
                 continue
@@ -388,10 +398,19 @@ def plan(root, candidate, revision, mode, day, limit):
         if quarantined(record, keys):
             continue
         todo = [p for p in PLATFORMS if mode == "revalidate" or record.get(keys[p]) != "pass"]
-        selected.append({"name": item[0], "version": item[1], "keys": keys, "todo": todo})
+        entries[item] = {"name": item[0], "version": item[1], "keys": keys, "todo": todo}
     if mode == "revalidate":
-        return selected
-    return selected[:limit]
+        return list(entries.values())
+    graph = proposed_dependencies(source, old)
+    selected = set()
+    for item in entries:
+        if len(selected) == limit:
+            break
+        if item not in selected:
+            closure = dependency_closure(item, graph)
+            if closure <= entries.keys() and len(selected | closure) <= limit:
+                selected.update(closure)
+    return [entry for item, entry in entries.items() if item in selected]
 
 
 def commit_validation_snapshot(root, shelf):
@@ -503,14 +522,20 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
 
 
 def advance_checkpoint(root, work, candidate, accepted, revision):
-    published = set(dict(releases(root))) | set(accepted)
+    published = dict(releases(root))
+    proposed = dict(releases(candidate, published=False))
+    published.update((item, proposed[item]) for item in accepted)
     record = load(root / RECORD, {})
-    pending = set()
-    for (name, version), release in releases(candidate, published=False):
-        if (name, version) in published or quarantined(record, validation_keys(release, revision)):
+    failed = {item for item, release in proposed.items() if quarantined(record, validation_keys(release, revision))}
+    graph = proposed_dependencies(proposed, published)
+    pending, blocked = set(), set()
+    for item in proposed:
+        if item in published or item in failed:
             continue
+        name, version = item
         provenance = load(candidate / "import/provenance" / f"{name}.json")["versions"][version]
-        pending.update(source_key(source) for source in provenance["candidates"])
+        retry = blocked if dependency_closure(item, graph) & failed else pending
+        retry.update(source_key(source) for source in provenance["candidates"])
     text = (work / "next.toml").read_text()
     config_path, applied = root / "import/config.toml", root / APPLIED_CONFIG
     prior = applied if applied.is_file() else config_path
@@ -521,7 +546,8 @@ def advance_checkpoint(root, work, candidate, accepted, revision):
     prior_retries = {(ecosystem, url): revision for ecosystem, url, revision in load(root / PENDING_SOURCES, [])}
     retries = {key: prior_retries.get(key) for key in skipped}
     retries.update((source_key(src), src["upstream_revision"]) for src in sources if source_key(src) in pending)
-    unchanged = skipped | pending
+    retries.update(dict.fromkeys(blocked - pending))
+    unchanged = skipped | pending | blocked
     checkpoint = config_text(text, [
         (src["path"], old.get(source_key(src), src["upstream_revision"])
          if source_key(src) in unchanged else src["upstream_revision"])
