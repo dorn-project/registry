@@ -182,7 +182,7 @@ jobs:
           cargo build --locked --manifest-path "$RUNNER_TEMP/dorn/Cargo.toml" -p dorn-cli -p dorn-index
           python -m pip install meson ninja
           mkdir -p "$RUNNER_TEMP/sync"
-          tar -C "$RUNNER_TEMP/sync" -xf "$RUNNER_TEMP/proposal.tar"
+          (cd "$RUNNER_TEMP" && tar -C sync -xf proposal.tar)
           suffix=
           if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
           python scripts/import-sync.py validate --work "$RUNNER_TEMP/sync" --mode "$MODE" --platform "$PLATFORM" \
