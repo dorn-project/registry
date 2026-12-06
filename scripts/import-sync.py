@@ -1,5 +1,6 @@
 import argparse
 import datetime as dt
+from functools import lru_cache
 import hashlib
 import json
 import lzma
@@ -86,6 +87,74 @@ def releases(root, published=True):
         shard = load(path)
         for release in shard["versions"]:
             yield identity(shard["name"], release["version"]), release
+
+
+def prerelease_order(value):
+    if not value:
+        return ((2, ""),)
+    return tuple((0, int(part)) if part.isdecimal() else (1, part) for part in value.split("."))
+
+
+@lru_cache(maxsize=8192)
+def matches_requirement(version, requirement):
+    core, _, pre = version.split("+", 1)[0].partition("-")
+    numbers = tuple(map(int, core.split(".")))
+    allows_prerelease = not pre
+    for comparator in requirement.split(","):
+        comparator = comparator.strip()
+        if comparator in ("*", "x", "X"):
+            continue
+        match = re.fullmatch(r"(>=|<=|[=><~^])?\s*(\d+(?:\.\d+){0,2})(\.\*|\.[xX])?"
+                             r"(?:-([\w.-]+))?(?:\+[\w.-]+)?", comparator)
+        if not match:
+            raise ValueError(f"unsupported dependency requirement: {requirement!r}")
+        op, raw, wildcard, required_pre = match.groups()
+        prefix = tuple(map(int, raw.split(".")))
+        actual = numbers[:len(prefix)]
+        required_pre = required_pre or ""
+        allows_prerelease |= bool(required_pre and numbers == prefix)
+        expected = prerelease_order(required_pre)
+        actual_pre = prerelease_order(pre)
+        equal = actual == prefix and pre == required_pre
+        greater = actual > prefix or (numbers == prefix and actual_pre > expected)
+        less = actual < prefix or (numbers == prefix and actual_pre < expected)
+        if wildcard or op == "=":
+            matched = equal
+        elif op in (">", ">=", "<", "<="):
+            matched = {">": greater, ">=": greater or equal, "<": less, "<=": less or equal}[op]
+        else:
+            # Tilde keeps major/minor; caret keeps the first nonzero component.
+            width = (min(2, len(prefix)) if op == "~" else
+                     next((i + 1 for i, n in enumerate(prefix) if n), len(prefix)))
+            matched = actual[:width] == prefix[:width] and (
+                actual > prefix or (actual == prefix and (len(prefix) < 3 or actual_pre >= expected)))
+        if not matched:
+            return False
+    return allows_prerelease
+
+
+def proposed_dependencies(proposed, published, batch=()):
+    candidates, existing = {}, {}
+    for item, release in proposed.items():
+        if item not in published and not release.get("yanked", False):
+            candidates.setdefault(item[0], []).append(item)
+    for item, release in published.items():
+        if not release.get("yanked", False):
+            existing.setdefault(item[0], []).append(item)
+    batch = set(batch)
+    graph = {}
+    for item, release in proposed.items():
+        if item in published:
+            continue
+        edges = graph[item] = set()
+        for dep in release["dependencies"]:
+            if dep.get("source") is not None or dep["name"] not in candidates:
+                continue
+            req = dep["req"]
+            available = any(matches_requirement(other[1], req) for other in existing.get(dep["name"], ()))
+            edges.update(other for other in candidates[dep["name"]]
+                         if (not available or other in batch) and matches_requirement(other[1], req))
+    return graph
 
 
 def copy_release(source, target, item, release):
@@ -410,9 +479,22 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
         if failed:
             failures.append(f"{item[0]}@{item[1]}: build validation failed on {', '.join(failed)}")
         elif mode != "revalidate":
-            if dry_run_record is None:
-                copy_release(candidate, root, item, proposed[item])
             accepted.append(item)
+    if accepted:
+        batch = [identity(entry["name"], entry["version"]) for entry in entries]
+        graph = proposed_dependencies(proposed, dict(releases(root)), batch)
+        ready = set(accepted)
+        while True:
+            blocked = {item: min(graph[item] - ready) for item in sorted(ready) if graph[item] - ready}
+            if not blocked:
+                break
+            ready.difference_update(blocked)
+            for (name, version), (dep, dep_version) in blocked.items():
+                failures.append(f"{name}@{version}: pending proposed dependency {dep}@{dep_version}")
+        accepted = [item for item in accepted if item in ready]
+        if dry_run_record is None:
+            for item in accepted:
+                copy_release(candidate, root, item, proposed[item])
     if dry_run_record is not None:
         write(dry_run_record, record)
     elif entries:

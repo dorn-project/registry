@@ -45,6 +45,9 @@ class ImportSyncTest(unittest.TestCase):
             config = root / "import/config.toml"
             config.write_text("# unchanged\n")
             keys = {p: f"new-{p}" for p in sync.PLATFORMS}
+            sync.write(work / "candidate/packages/fixture/index.json", {
+                "name": "fixture", "versions": [{"version": "1.0.0", "dependencies": []}],
+            })
             sync.write(work / "plan.json", [{
                 "name": "fixture", "version": "1.0.0", "keys": keys, "todo": list(keys),
             }])
@@ -138,6 +141,30 @@ class ImportSyncTest(unittest.TestCase):
             self.assertTrue(failures)
             self.assertEqual((root / path).read_bytes(), before)
             self.assertEqual(sync.plan(root, candidate, "new-rev", "revalidate", day, 20), [])
+
+    def test_finalize_holds_transitive_dependents_when_a_batch_dependency_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            entries = []
+            results = {p: {} for p in sync.PLATFORMS}
+            for name, dep in (("app", "middle"), ("middle", "leaf"), ("leaf", None), ("unrelated", None)):
+                dependencies = [{"name": dep, "req": "^1.0"}] if dep else []
+                version = "1.0.0"
+                sync.write(candidate / f"packages/{name}/index.json", {
+                    "name": name, "versions": [{"version": version, "dependencies": dependencies}],
+                })
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"name": name, "versions": {version: {}}})
+                keys = {p: f"{name}-{p}" for p in sync.PLATFORMS}
+                entries.append({"name": name, "version": version, "keys": keys, "todo": list(keys)})
+                for p, key in keys.items():
+                    results[p][key] = "fail" if name == "leaf" and p == "windows" else "pass"
+            accepted, failures = sync.finalize(root, candidate, entries, results, "incremental")
+            self.assertEqual(accepted, [("unrelated", "1.0.0")])
+            self.assertIn("app@1.0.0: pending proposed dependency middle@1.0.0", failures)
+            self.assertIn("middle@1.0.0: pending proposed dependency leaf@1.0.0", failures)
+            self.assertEqual(sync.load(root / sync.RECORD)["app-windows"], "pass")
+            self.assertEqual(set(dict(sync.releases(root, published=False))), set(accepted))
 
     def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
         with tempfile.TemporaryDirectory() as tmp:
