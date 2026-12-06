@@ -1,9 +1,7 @@
 # Golden mini-registry
 
 This complete registry is a local example, not a production source.
-`scripts/validate.sh` checks its signature with the public fixture key at
-`keys/golden-test.pin` (relative to the repository root) and uses a fixed
-verification time of 2025-01-01 00:00:00 UTC. The key is **test-only**.
+`scripts/validate.sh` checks its deterministic index and content digests.
 
 | Package | Upstream archive | SPDX |
 | --- | --- | --- |
