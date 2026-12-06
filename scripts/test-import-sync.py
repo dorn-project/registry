@@ -229,6 +229,35 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(sync.load(work / "validation.json"), {})
             self.assertFalse((root / sync.APPLIED_CONFIG).exists())
 
+    def test_full_dry_run_does_not_overwrite_a_pending_http_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "sync"
+            cache = root / "source-metadata-cache"
+            config = root / "import/config.toml"
+            config.parent.mkdir()
+            url = sync.SNAPSHOTS["homebrew"][1]
+            old = hashlib.sha256(b"pinned").hexdigest()
+            new = hashlib.sha256(b"latest").hexdigest()
+            config.write_text('[[sources]]\necosystem = "homebrew"\npath = "formulae"\n'
+                              f'upstream_url = "{url}"\nupstream_revision = "{old}"\n')
+            pending = root / sync.PENDING_SOURCES
+            sync.write(pending, [["homebrew", url, old]])
+            relative = Path("http-snapshots") / sync.digest(["homebrew", url])
+            pinned = cache / relative
+            pinned.parent.mkdir(parents=True)
+            pinned.write_bytes(b"pinned")
+            args = ["import-sync.py", "discover", "--root", str(root), "--work", str(work),
+                    "--mode", "full", "--snapshot-cache", str(cache), "--dry-run"]
+            with patch.object(sys, "argv", args), patch.object(sync, "probe_source", return_value=(new, b"latest")), \
+                 patch("builtins.print"):
+                sync.main()
+            self.assertEqual((work / "sources/0/formula.json").read_bytes(), b"latest")
+            scratch = work.with_name(work.name + "-dry-run-source-metadata-cache")
+            self.assertEqual((scratch / relative).read_bytes(), b"latest")
+            self.assertEqual(pinned.read_bytes(), b"pinned")
+            self.assertEqual(sync.load(pending), [["homebrew", url, old]])
+
     def test_import_plan_caps_releases_not_packages(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"

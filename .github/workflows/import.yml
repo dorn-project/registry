@@ -56,7 +56,12 @@ jobs:
           git checkout --detach FETCH_HEAD
           printf 'mode=%s\nbase=%s\n' "$MODE" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           args=()
-          if [[ "$DRY_RUN" == true ]]; then args+=(--run-unchanged); fi
+          if [[ "$DRY_RUN" == true ]]; then
+            if [[ -d "$RUNNER_TEMP/source-metadata-cache" ]]; then
+              mv -- "$RUNNER_TEMP/source-metadata-cache" "$RUNNER_TEMP/sync-dry-run-source-metadata-cache"
+            fi
+            args+=(--dry-run --run-unchanged)
+          fi
           changed=$(python3 scripts/import-sync.py discover --work "$RUNNER_TEMP/sync" --mode "$MODE" \
             --snapshot-cache "$RUNNER_TEMP/source-metadata-cache" "${args[@]}")
           printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
@@ -64,7 +69,7 @@ jobs:
             tar --exclude=.git -C "$RUNNER_TEMP/sync" -cf "$RUNNER_TEMP/sources.tar" .
           fi
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
-        if: ${{ !cancelled() && env.MODE != 'revalidate' }}
+        if: ${{ !cancelled() && env.MODE != 'revalidate' && env.DRY_RUN != 'true' }}
         with:
           path: ${{ runner.temp }}/source-metadata-cache
           key: source-metadata-v1-${{ github.run_id }}-${{ github.run_attempt }}

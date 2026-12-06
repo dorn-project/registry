@@ -575,7 +575,7 @@ def main():
     parser.add_argument("--snapshot-cache", type=Path)
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--run-unchanged", action="store_true", help="Stage inputs even if an incremental run has no changes")
-    parser.add_argument("--dry-run", action="store_true", help="Write a proposed validation record without updating the registry")
+    parser.add_argument("--dry-run", action="store_true", help="Use a scratch snapshot cache and leave the registry unchanged")
     args = parser.parse_args()
     root, work = args.root.resolve(), args.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -583,7 +583,9 @@ def main():
     if args.command == "discover":
         changed = args.mode != "incremental"
         if args.mode != "revalidate":
-            changed = discover(root, work, args.mode, args.offline, args.snapshot_cache,
+            cache = (work.with_name(work.name + "-dry-run-source-metadata-cache")
+                     if args.dry_run else args.snapshot_cache)
+            changed = discover(root, work, args.mode, args.offline, cache,
                                run_unchanged=args.run_unchanged) or changed or args.run_unchanged
         print(str(changed).lower())
     elif args.command == "plan":
