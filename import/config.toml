@@ -3,21 +3,19 @@
 # Update upstream_revision and local checkout paths when refreshing from upstream.
 
 max_versions_per_package = 5
+# OSI-approved permissive and weak-copyleft SPDX license IDs.
+allowed_licenses = [
+    "0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC",
+    "MIT", "MIT-0", "NCSA", "PostgreSQL", "Python-2.0", "Unlicense", "Zlib",
+    "CDDL-1.0", "EPL-1.0", "EPL-2.0", "LGPL-2.0-only", "LGPL-2.0-or-later",
+    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0",
+]
 # Quarantined after Linux build verification (zimg: missing root configure; sol2: CRLF patch mismatch; yajl: CMake 4.x failure).
 deny_packages = ["sol2", "yajl", "zimg"]
 
-[wrapdb_licenses]
-# cglm v0.9.7: LICENSE in the SHA-256-pinned archive.
-cglm = "MIT"
-
 [hunter_licenses]
-# libffi 3.2.1: LICENSE in the SHA-1-pinned archive.
+# libffi serves its archive from Sourceware, not GitHub. Verified against the pinned archive.
 libffi = "MIT"
-
-[cget_licenses]
-# entityx 1.1.2 and Jansson 2.9: COPYING and LICENSE in the SHA-256-pinned archives.
-"alecthomas/entityx" = "MIT"
-"akheron/jansson" = "MIT"
 
 [[sources]]
 ecosystem = "conan"
@@ -120,6 +118,39 @@ ecosystem = "pkgsrc"
 path = "/tmp/upstream/pkgsrc"
 upstream_url = "https://github.com/NetBSD/pkgsrc"
 upstream_revision = "93b6c2b2693d149ecd28454c29c24637c3e0d831"
+
+[[sources]]
+ecosystem = "alpine"
+path = "/tmp/upstream/alpine"
+upstream_url = "https://github.com/alpinelinux/aports"
+upstream_revision = "7050cbd7f9a166c1e99867237430b7bb962e9f8e"
+
+[[sources]]
+ecosystem = "msys2"
+path = "/tmp/upstream/msys2"
+upstream_url = "https://github.com/msys2/MINGW-packages"
+upstream_revision = "f81b6de24fb63905a62cf2cf0f0c2ab476167edf"
+
+# Arch packaging and conda-forge recipes are split into one Git repository per package.
+[[sources]]
+ecosystem = "arch"
+path = "/tmp/upstream/arch-zlib"
+upstream_url = "https://gitlab.archlinux.org/archlinux/packaging/packages/zlib.git"
+upstream_revision = "c00d228c3c9cb21846d09fb44c45642945de3b91"
+
+[[sources]]
+ecosystem = "conda-forge"
+path = "/tmp/upstream/conda-c-ares"
+upstream_url = "https://github.com/conda-forge/c-ares-feedstock"
+upstream_revision = "cd39e23d24f4af77a8d8405d40df155c3d94d0af"
+
+# Enable once discovery can materialize the Sources index and version-matched debian/ metadata.
+[[sources]]
+ecosystem = "debian"
+path = "/tmp/upstream/debian"
+upstream_url = "https://deb.debian.org/debian/dists/stable/main/source/Sources.xz"
+upstream_revision = "d4b4928af3d23ecd9fa76c8bad93634a97b8f65753f0a3d236ac3e81370dd7c8"
+enabled = false
 
 [[sources]]
 ecosystem = "macports"

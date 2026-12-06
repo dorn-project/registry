@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  DORN_REV: a574d749fa514ffe6fef92746f0479d496a8291b76d65f8b641a184fe9c7589f
+  DORN_REV: e1884dbeba878fcdb22388f345e108defc13037bc5d7f941c1c3d8c4a000c270
 
 jobs:
   discover:
@@ -75,6 +75,8 @@ jobs:
           key: repology-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: repology-v1-
       - if: env.MODE != 'revalidate'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           root="$RUNNER_TEMP/sync"
           mkdir -p "$root/candidate"
@@ -90,6 +92,7 @@ jobs:
           "$RUNNER_TEMP/dorn/target/debug/dorn-import" run --config "$root/current.toml" \
             --output "$root/candidate" --authoring-only --repology-budget 30 \
             --repology-cache "$RUNNER_TEMP/import-cache/repology" \
+            --github-license-cache "$RUNNER_TEMP/import-cache/github-licenses.json" \
             --cache "$RUNNER_TEMP/import-cache/archives.json" "${args[@]}"
           tail -c 64000 "$root/candidate/import/reports/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Offline gate tests
