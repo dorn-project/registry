@@ -3,8 +3,19 @@
 # Update upstream_revision and local checkout paths when refreshing from upstream.
 
 max_versions_per_package = 5
+# OSI-approved permissive and weak-copyleft SPDX license IDs.
+allowed_licenses = [
+    "0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC",
+    "MIT", "MIT-0", "NCSA", "PostgreSQL", "Python-2.0", "Unlicense", "Zlib",
+    "CDDL-1.0", "EPL-1.0", "EPL-2.0", "LGPL-2.0-only", "LGPL-2.0-or-later",
+    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0",
+]
 # Quarantined after Linux build verification (zimg: missing root configure; sol2: CRLF patch mismatch; yajl: CMake 4.x failure).
 deny_packages = ["sol2", "yajl", "zimg"]
+
+[hunter_licenses]
+# libffi serves its archive from Sourceware, not GitHub. Verified against the pinned archive.
+libffi = "MIT"
 
 [[sources]]
 ecosystem = "conan"
@@ -35,3 +46,114 @@ ecosystem = "wrapdb"
 path = "/tmp/upstream/wrapdb"
 upstream_url = "https://github.com/mesonbuild/wrapdb"
 upstream_revision = "63da02617d1323a8839a5f76b970981e4f670409"
+
+[[sources]]
+ecosystem = "hunter"
+path = "/tmp/upstream/hunter"
+upstream_url = "https://github.com/cpp-pm/hunter"
+upstream_revision = "b35d531c0a38c24694b207e5ca6cadc75a259c4d"
+
+[[sources]]
+ecosystem = "build2"
+path = "/tmp/upstream/cppget"
+upstream_url = "https://pkg.cppget.org/1/stable"
+upstream_revision = "65c42f5a8a64721b1889f1f07acb70efc28451f5fdc0b8fe6486abc4ca813f98"
+
+[[sources]]
+ecosystem = "cget"
+path = "/tmp/upstream/cget"
+upstream_url = "https://github.com/pfultz2/cget-recipes"
+upstream_revision = "fdf8adcca76a69c7065b98b6ba226f3304d23381"
+
+[[sources]]
+ecosystem = "buildroot"
+path = "/tmp/upstream/buildroot"
+upstream_url = "https://github.com/buildroot/buildroot"
+upstream_revision = "4f23cdc1f36e78e012ff6dda38e381e9e8e74263"
+
+[[sources]]
+ecosystem = "yocto"
+path = "/tmp/upstream/yocto"
+upstream_url = "https://github.com/openembedded/openembedded-core"
+upstream_revision = "752f65ac2a0dace2466feed9e55b919f9addfc46"
+
+[[sources]]
+ecosystem = "yocto"
+path = "/tmp/upstream/meta-oe"
+upstream_url = "https://github.com/openembedded/meta-openembedded"
+upstream_revision = "5fd679486f345f0c94abde7522bbc51eb8a5aeb6"
+
+[[sources]]
+ecosystem = "openwrt"
+path = "/tmp/upstream/openwrt"
+upstream_url = "https://github.com/openwrt/packages"
+upstream_revision = "fb1f74bbfdad49e349ecda645b29d010fd0504af"
+
+[[sources]]
+ecosystem = "guix"
+path = "/tmp/upstream/guix"
+upstream_url = "https://guix.gnu.org/packages.json"
+upstream_revision = "b4b5ead3b4bec2f1c1e43ef4d920c54736f71ff712469de06e6476256078dfc7"
+
+[[sources]]
+ecosystem = "homebrew"
+path = "/tmp/upstream/homebrew"
+upstream_url = "https://formulae.brew.sh/api/formula.json"
+upstream_revision = "cf4c3c1b0dcad54d5ec4b3fbe4a5547d8582e160b480e7d1e3604fb5b3e7ba8b"
+
+[[sources]]
+ecosystem = "gentoo"
+path = "/tmp/upstream/gentoo"
+upstream_url = "https://github.com/gentoo-mirror/gentoo"
+upstream_revision = "4884e6d19788ba23ba831e66f42ade9b3a654416"
+
+[[sources]]
+ecosystem = "freebsd"
+path = "/tmp/upstream/freebsd"
+upstream_url = "https://github.com/freebsd/freebsd-ports"
+upstream_revision = "bd860a00e7164a4ea4717a5fcf017bd7ea914e36"
+
+[[sources]]
+ecosystem = "pkgsrc"
+path = "/tmp/upstream/pkgsrc"
+upstream_url = "https://github.com/NetBSD/pkgsrc"
+upstream_revision = "93b6c2b2693d149ecd28454c29c24637c3e0d831"
+
+[[sources]]
+ecosystem = "alpine"
+path = "/tmp/upstream/alpine"
+upstream_url = "https://github.com/alpinelinux/aports"
+upstream_revision = "7050cbd7f9a166c1e99867237430b7bb962e9f8e"
+
+[[sources]]
+ecosystem = "msys2"
+path = "/tmp/upstream/msys2"
+upstream_url = "https://github.com/msys2/MINGW-packages"
+upstream_revision = "f81b6de24fb63905a62cf2cf0f0c2ab476167edf"
+
+# Arch core and extra (any and x86_64), pinned by the packaging state commit.
+[[sources]]
+ecosystem = "arch"
+path = "/tmp/upstream/arch"
+upstream_url = "https://gitlab.archlinux.org/archlinux/packaging/state.git"
+upstream_revision = "edb843105929a9917c8fc54b74d80b363aa2e13e"
+
+# Feedstock recipe files at the commits recorded in the feedstocks superproject.
+[[sources]]
+ecosystem = "conda-forge"
+path = "/tmp/upstream/conda-forge"
+upstream_url = "https://github.com/conda-forge/feedstocks.git"
+upstream_revision = "d09b6cd90a2676d64bf9bd98c58344058bfc530b"
+
+# Trixie main Sources.xz SHA-256; Debian metadata is verified against the index.
+[[sources]]
+ecosystem = "debian"
+path = "/tmp/upstream/debian"
+upstream_url = "https://deb.debian.org/debian/dists/trixie/main/source/Sources.xz"
+upstream_revision = "b449439c113900c8607c1005f7a1ec0704d0f3b7376ba312b2150c79e4e4e06c"
+
+[[sources]]
+ecosystem = "macports"
+path = "/tmp/upstream/macports"
+upstream_url = "https://github.com/macports/macports-ports"
+upstream_revision = "dbac455c3b82ea611c0613aef97b71f23ed64b63"
