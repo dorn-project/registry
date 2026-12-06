@@ -16,7 +16,7 @@ on:
         type: boolean
         default: true
       test_revalidation_issue:
-        description: In a dry run, open and close a test revalidation issue
+        description: Force a no-publish dry run and open and close a test revalidation issue
         type: boolean
         default: false
 
@@ -33,10 +33,11 @@ env:
 
 jobs:
   discover:
-    if: inputs.dry_run || vars.REGISTRY_IMPORT_PUBLISH_ENABLED == 'true'
+    if: inputs.dry_run || inputs.test_revalidation_issue || vars.REGISTRY_IMPORT_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
       MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
+      DRY_RUN: ${{ (inputs.dry_run || inputs.test_revalidation_issue) && 'true' || 'false' }}
     outputs:
       mode: ${{ steps.discover.outputs.mode }}
       changed: ${{ steps.discover.outputs.changed }}
@@ -54,8 +55,10 @@ jobs:
           git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
           git checkout --detach FETCH_HEAD
           printf 'mode=%s\nbase=%s\n' "$MODE" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--run-unchanged); fi
           changed=$(python3 scripts/import-sync.py discover --work "$RUNNER_TEMP/sync" --mode "$MODE" \
-            --snapshot-cache "$RUNNER_TEMP/source-metadata-cache")
+            --snapshot-cache "$RUNNER_TEMP/source-metadata-cache" "${args[@]}")
           printf 'changed=%s\n' "$changed" >> "$GITHUB_OUTPUT"
           if [[ "$changed" == true && "$MODE" != revalidate ]]; then
             tar --exclude=.git -C "$RUNNER_TEMP/sync" -cf "$RUNNER_TEMP/sources.tar" .
@@ -186,7 +189,10 @@ jobs:
 
   publish:
     needs: [discover, import, build]
-    if: always() && needs.import.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && github.ref == 'refs/heads/main'
+    if: >-
+      always() && needs.import.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+      (github.ref == 'refs/heads/main' || inputs.dry_run || inputs.test_revalidation_issue)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -195,7 +201,7 @@ jobs:
     env:
       BASE: ${{ needs.discover.outputs.base }}
       MODE: ${{ needs.discover.outputs.mode }}
-      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      DRY_RUN: ${{ (inputs.dry_run || inputs.test_revalidation_issue) && 'true' || 'false' }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -211,7 +217,9 @@ jobs:
         run: |
           git init --object-format=sha256 .
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
-          git fetch --no-tags --depth=1 origin refs/heads/main
+          ref=refs/heads/main
+          if [[ "$DRY_RUN" == true ]]; then ref="$BASE"; fi
+          git fetch --no-tags --depth=1 origin "$ref"
           if [[ "$(git rev-parse FETCH_HEAD)" != "$BASE" ]]; then
             echo "main advanced during validation; refusing stale publication" >&2
             exit 1
@@ -244,7 +252,7 @@ jobs:
               commit -m "Sync registry ($MODE)"
           fi
       - name: Push verified data
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && !inputs.test_revalidation_issue }}
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -253,7 +261,7 @@ jobs:
             echo "::add-mask::$auth"
             git -c http.extraHeader="Authorization: Basic $auth" push origin HEAD:refs/heads/main
           fi
-      - if: inputs.dry_run
+      - if: inputs.dry_run || inputs.test_revalidation_issue
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dry-run-validation
@@ -271,19 +279,19 @@ jobs:
     needs: [discover, publish]
     if: >-
       needs.publish.result == 'success' &&
-      ((inputs.dry_run && inputs.test_revalidation_issue) ||
+      (inputs.test_revalidation_issue ||
        (!inputs.dry_run && needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - if: ${{ !inputs.dry_run }}
+      - if: ${{ !inputs.test_revalidation_issue }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: validation-failures
       - env:
           GH_TOKEN: ${{ github.token }}
-          TEST_ISSUE: ${{ inputs.dry_run && inputs.test_revalidation_issue && 'true' || 'false' }}
+          TEST_ISSUE: ${{ inputs.test_revalidation_issue && 'true' || 'false' }}
         run: |
           title="Registry revalidation failed ($(date -u +%F))"
           if [[ "$TEST_ISSUE" == true ]]; then

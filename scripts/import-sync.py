@@ -219,7 +219,7 @@ def stage_source(source, revision, data, here, old_revision, prior, cache):
     return comparable
 
 
-def discover(root, work, mode, offline, cache=None):
+def discover(root, work, mode, offline, cache=None, run_unchanged=False):
     if cache is None:
         cache = work.parent / "source-metadata-cache"
     if not offline:
@@ -266,7 +266,7 @@ def discover(root, work, mode, offline, cache=None):
             changed |= override is not None and config.get(override, {}) != previous.get(override, {})
             inputs.append((i, source, revision, data, here, old))
 
-    if changed or mode == "full":
+    if changed or mode == "full" or run_unchanged:
         for i, source, revision, data, here, old in inputs:
             old_revision = old[1]["upstream_revision"] if old else ""
             prior = Path("baseline") / str(old[0]) if old else None
@@ -453,6 +453,7 @@ def main():
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--snapshot-cache", type=Path)
     parser.add_argument("--limit", type=int, default=20)
+    parser.add_argument("--run-unchanged", action="store_true", help="Stage inputs even if an incremental run has no changes")
     parser.add_argument("--dry-run", action="store_true", help="Write a proposed validation record without updating the registry")
     args = parser.parse_args()
     root, work = args.root.resolve(), args.work.resolve()
@@ -461,7 +462,8 @@ def main():
     if args.command == "discover":
         changed = args.mode != "incremental"
         if args.mode != "revalidate":
-            changed = discover(root, work, args.mode, args.offline, args.snapshot_cache) or changed
+            changed = discover(root, work, args.mode, args.offline, args.snapshot_cache,
+                               run_unchanged=args.run_unchanged) or changed or args.run_unchanged
         print(str(changed).lower())
     elif args.command == "plan":
         if args.limit < 1 or not args.revision:

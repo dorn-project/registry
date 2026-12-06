@@ -115,6 +115,32 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual((work / "next.toml").read_text(), path.read_text())
             self.assertIn(str(root / "ports"), (work / "current.toml").read_text())
 
+    def test_unchanged_dry_run_stages_inputs_and_writes_empty_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            config = root / "import/config.toml"
+            config.parent.mkdir()
+            config.write_text('[[sources]]\necosystem = "vcpkg"\npath = "ports"\n'
+                              'upstream_url = "https://example.org/ports"\nupstream_revision = "same"\n')
+            flags = ["--root", str(root), "--work", str(work), "--mode", "incremental"]
+            with patch.object(sys, "argv", ["import-sync.py", "discover", *flags, "--run-unchanged"]), \
+                 patch.object(sync, "probe_source", return_value=("same", None)), \
+                 patch.object(sync, "stage_source", return_value=False) as stage, \
+                 patch("builtins.print") as printed:
+                sync.main()
+                stage.assert_called_once()
+                printed.assert_called_once_with("true")
+            with patch.object(sys, "argv", ["import-sync.py", "plan", *flags, "--revision", "dorn"]), \
+                 patch("builtins.print"):
+                sync.main()
+            self.assertEqual(sync.load(work / "plan.json"), [])
+            with patch.object(sys, "argv", ["import-sync.py", "finalize", *flags, "--dry-run"]), \
+                 patch("builtins.print"):
+                sync.main()
+            self.assertEqual(sync.load(work / "validation.json"), {})
+            self.assertFalse((root / sync.APPLIED_CONFIG).exists())
+
     def test_import_plan_caps_releases_not_packages(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"
