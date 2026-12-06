@@ -3,8 +3,8 @@
     "continuable",
     "libid3tag"
   ],
-  "active_verified_packages": 487,
-  "active_verified_releases": 769,
+  "active_verified_packages": 479,
+  "active_verified_releases": 760,
   "batch": 4,
   "clean_env_standalone_cmake_releases_tested": 609,
   "clean_env_standalone_fixed_by_policy_option_dorn_revs": 87,
@@ -13,19 +13,11 @@
   "environment": "Linux Ubuntu (CMake 4.5.1, CLEAN env with CMAKE_POLICY_VERSION_MINIMUM unset)",
   "foundational_packages_added": [
     "eigen3",
-    "nlohmann-json",
     "oatpp"
   ],
   "newly_unblocked_dep_packages_verified_and_published": [
-    "autodiff",
-    "cgal",
-    "frugally-deep",
-    "inja",
-    "oatpp-consul",
-    "oatpp-mongo",
-    "oatpp-ssdp",
-    "oatpp-zlib"
+    "autodiff"
   ],
-  "total_packages": 837,
-  "total_releases": 1710
+  "total_packages": 836,
+  "total_releases": 1701
 }
