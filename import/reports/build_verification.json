@@ -3,8 +3,8 @@
     "continuable",
     "libid3tag"
   ],
-  "active_verified_packages": 479,
-  "active_verified_releases": 760,
+  "active_verified_packages": 478,
+  "active_verified_releases": 759,
   "batch": 4,
   "clean_env_standalone_cmake_releases_tested": 609,
   "clean_env_standalone_fixed_by_policy_option_dorn_revs": 87,
@@ -15,9 +15,7 @@
     "eigen3",
     "oatpp"
   ],
-  "newly_unblocked_dep_packages_verified_and_published": [
-    "autodiff"
-  ],
+  "newly_unblocked_dep_packages_verified_and_published": [],
   "total_packages": 836,
-  "total_releases": 1701
+  "total_releases": 1700
 }
