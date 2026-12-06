@@ -496,6 +496,7 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                     if not any((p["name"], p["version"]) == item for p in tomllib.load(locked)["package"]):
                         raise ValueError(f"lockfile does not contain {name}@{version}")
                 run_validation(*args, "build", **kwargs)
+            # shortcut: trust unsandboxed hosted-runner results; a forged pass only lists a release pinned to its upstream archive hash. Add sandboxing if publication ever trusts build outputs.
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError) as error:
                 log.write(f"\n{error}\n".encode())
                 record[entry["keys"][platform]] = "fail"

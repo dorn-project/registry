@@ -172,6 +172,11 @@ jobs:
         with:
           name: proposal
           path: ${{ runner.temp }}
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreadline-dev
       - run: |
           git init --object-format=sha256 .
           git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE"
