@@ -1,7 +1,9 @@
 import importlib.util
 import hashlib
 import io
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -16,6 +18,23 @@ spec.loader.exec_module(sync)
 
 
 class ImportSyncTest(unittest.TestCase):
+    def test_validation_snapshot_preserves_patch_bytes_with_autocrlf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shelf = root / "shelf"
+            patch_path = "packages/fixture/v-fixture/fixture.patch"
+            patch_bytes = b"diff --git a/demo b/demo\r\n"
+            (shelf / patch_path).parent.mkdir(parents=True)
+            (shelf / patch_path).write_bytes(patch_bytes)
+            (shelf / "git-index").mkdir()
+            (shelf / "git-index/manifest.json").write_bytes(b"{}\n")
+            (root / ".gitattributes").write_bytes(b"/git-index/** -text\n/packages/** -text\n")
+            with patch.dict(os.environ, {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.autocrlf",
+                                         "GIT_CONFIG_VALUE_0": "true"}):
+                sync.commit_validation_snapshot(root, shelf)
+                stored = subprocess.check_output(["git", "-C", shelf, "show", f"HEAD:{patch_path}"])
+            self.assertEqual(stored, patch_bytes)
+
     def test_dry_run_writes_validation_artifact_without_changing_registry(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"

@@ -271,6 +271,14 @@ def plan(root, candidate, revision, mode, day, limit):
     return selected[:limit]
 
 
+def commit_validation_snapshot(root, shelf):
+    shutil.copyfile(root / ".gitattributes", shelf / ".gitattributes")
+    run("git", "init", "-q", "--object-format=sha256", "-b", "main", str(shelf))
+    run("git", "-C", str(shelf), "add", "--", ".gitattributes", "git-index", "packages")
+    run("git", "-C", str(shelf), "-c", "user.name=Dorn", "-c",
+        "user.email=registry@example.invalid", "commit", "-qm", "Validation snapshot")
+
+
 def validate(root, candidate, plan_path, dorn, index, platform, output):
     record = {}
     published = dict(releases(root))
@@ -306,10 +314,7 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                     (shelf / "git-index/v1/manifest.json").unlink(missing_ok=True)
                     run(index, "build", "--root", str(shelf), "--registry", REGISTRY,
                         "--previous", str(root), stdout=log, stderr=subprocess.STDOUT)
-                run("git", "init", "-q", "--object-format=sha256", "-b", "main", str(shelf))
-                run("git", "-C", str(shelf), "add", "--", "git-index", "packages")
-                run("git", "-C", str(shelf), "-c", "user.name=Dorn", "-c",
-                    "user.email=registry@example.invalid", "commit", "-qm", "Validation snapshot")
+                commit_validation_snapshot(root, shelf)
                 (temp / "dorn.toml").write_text(
                     '[package]\nname = "registry-validation"\nversion = "1.0.0"\n'
                     f'[registries.default]\nprotocol = "git"\nindex = "{shelf.as_uri()}"\n'
