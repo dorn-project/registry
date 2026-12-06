@@ -23,6 +23,8 @@ SNAPSHOTS = {
     "homebrew": ("formula.json", "https://formulae.brew.sh/api/formula.json"),
 }
 GIT_METADATA = {"arch", "conda-forge"}
+OVERRIDES = {"wrapdb": "wrapdb_licenses", "hunter": "hunter_licenses", "cget": "cget_licenses"}
+APPLIED_CONFIG = Path("import/applied.toml")
 
 
 def run(*args, **kwargs):
@@ -116,84 +118,114 @@ def checkout(url, revision, target):
     run("git", "-C", str(target), "checkout", "-q", "--detach", "FETCH_HEAD")
 
 
+def materialize_git(source, revision, target, cache):
+    ecosystem, url = source["ecosystem"], source["upstream_url"]
+    directory = cache / "git-snapshots" / digest([ecosystem, url])
+    path = directory / digest(revision)
+    if not path.is_dir():
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=directory) as temp:
+            index, tree = Path(temp) / "index", Path(temp) / "tree"
+            if ecosystem in GIT_METADATA:
+                checkout(url, revision, index)
+                import_snapshots.materialize_git(ecosystem, index, tree, cache)
+            else:
+                checkout(url, revision, tree)
+                shutil.rmtree(tree / ".git", ignore_errors=True)
+            tree.rename(path)
+    shutil.copytree(path, target, symlinks=True)
+    return path
+
+
 def discover(root, work, mode, offline, cache=None):
     if cache is None:
         cache = work.parent / "source-metadata-cache"
     if not offline:
         cache.mkdir(parents=True, exist_ok=True)
     text = (root / "import/config.toml").read_text()
-    sources = tomllib.loads(text)["sources"]
-    original, current, baseline = [], [], []
+    config = tomllib.loads(text)
+    applied = root / APPLIED_CONFIG
+    has_applied = applied.is_file()
+    prior_text = applied.read_text() if has_applied else text
+    previous = tomllib.loads(prior_text)
+    source_key = lambda src: (src["ecosystem"], src["upstream_url"])
+    old_sources = {source_key(src): (i, src) for i, src in enumerate(previous["sources"])
+                   if src.get("enabled", True)}
+    original, current, inputs = [], [], []
+    baseline = [("", src["upstream_revision"]) for src in previous["sources"]]
     changed = False
-    for i, source in enumerate(sources):
-        url, old, path = (source[s] for s in ("upstream_url", "upstream_revision", "path"))
-        revision = old
-        here, prior = work / "sources" / str(i), work / "baseline" / str(i)
-        ecosystem = source["ecosystem"]
-        snapshot = SNAPSHOTS.get(ecosystem)
-        prior_revision = old
-        if source.get("enabled", True):
-            if offline:
-                here = root / path
-                prior = here
-            elif ecosystem == "debian":
-                revision, sources_index = import_snapshots.debian_sources(url)
-                if mode == "full" or revision != old:
-                    import_snapshots.materialize_debian(sources_index, here, cache)
-                    indices = cache / "debian-indices"
-                    previous = indices / old
-                    if old != revision:
-                        if re.fullmatch(r"[0-9a-f]{64}", old) and previous.is_file():
-                            import_snapshots.materialize_debian(previous.read_bytes(), prior, cache)
-                        else:
-                            prior_revision = "unavailable"
-                    indices.mkdir(exist_ok=True)
-                    index = indices / revision
-                    index.write_bytes(sources_index)
-                    for entry in indices.iterdir():
-                        if entry != index and entry != previous:
-                            entry.unlink()
-            elif snapshot:
-                here.mkdir(parents=True)
-                filename, endpoint = snapshot
+    for i, source in enumerate(config["sources"]):
+        ecosystem, url = source_key(source)
+        revision, data = source["upstream_revision"], None
+        override = OVERRIDES.get(ecosystem)
+        old = old_sources.get((ecosystem, url))
+        if not has_applied and override and config.get(override):
+            old = None
+        enabled = source.get("enabled", True)
+        if enabled and not offline:
+            if ecosystem == "debian":
+                revision, data = import_snapshots.debian_sources(url)
+            elif ecosystem in SNAPSHOTS:
+                _, endpoint = SNAPSHOTS[ecosystem]
                 with urllib.request.urlopen(endpoint, timeout=60) as response:
                     data = response.read(128 * 1024 * 1024 + 1)
                 if len(data) > 128 * 1024 * 1024:
                     raise ValueError(f"snapshot too large: {endpoint}")
                 revision = hashlib.sha256(data).hexdigest()
-                (here / filename).write_bytes(data)
-                if revision != old:
-                    prior_revision = "unavailable"
             else:
                 revision = run("git", "ls-remote", "--exit-code", url, "HEAD",
                                capture_output=True, text=True).stdout.split()[0]
-                if mode == "full" or revision != old:
-                    def materialize(revision, target):
-                        if ecosystem in GIT_METADATA:
-                            with tempfile.TemporaryDirectory() as temp:
-                                index = Path(temp) / "index"
-                                checkout(url, revision, index)
-                                import_snapshots.materialize_git(ecosystem, index, target, cache)
-                        else:
-                            checkout(url, revision, target)
-                    materialize(revision, here)
-                    if revision != old and old:
-                        materialize(old, prior)
-            changed |= revision != old
-        original.append((path, revision))
-        current.append((here if offline else Path("sources") / str(i), revision))
-        if mode == "full" and prior_revision == "unavailable":
-            # An old moving snapshot without cached bytes is neither new nor comparable.
-            baseline.append(("", old))
-        else:
-            baseline.append((prior if offline else Path("baseline") / str(i), prior_revision))
+        here = root / source["path"] if offline else Path("sources") / str(i)
+        original.append((source["path"], revision))
+        current.append((here, revision))
+        if enabled:
+            changed |= old is None or revision != old[1]["upstream_revision"]
+            changed |= override is not None and config.get(override, {}) != previous.get(override, {})
+            inputs.append((source, revision, data, here, old))
+
+    if changed or mode == "full":
+        for source, revision, data, here, old in inputs:
+            ecosystem, url = source_key(source)
+            old_revision = old[1]["upstream_revision"] if old else ""
+            prior = Path("baseline") / str(old[0]) if old else None
+            if old and revision == old_revision:
+                baseline[old[0]] = (here, old_revision)
+            if offline:
+                continue
+            if ecosystem == "debian":
+                indices = cache / "debian-indices"
+                indices.mkdir(exist_ok=True)
+                index = indices / revision
+                import_snapshots.materialize_debian(
+                    index.read_bytes() if index.is_file() else data, work / here, cache)
+                if not index.is_file():
+                    index.write_bytes(data)
+                if re.fullmatch(r"[0-9a-f]{64}", old_revision) and old_revision != revision:
+                    old_index = indices / old_revision
+                    if old_index.is_file():
+                        import_snapshots.materialize_debian(old_index.read_bytes(), work / prior, cache)
+                        baseline[old[0]] = (prior, old_revision)
+                for entry in indices.iterdir():
+                    if entry.name not in {revision, old_revision}:
+                        entry.unlink()
+            elif ecosystem in SNAPSHOTS:
+                (work / here).mkdir(parents=True)
+                (work / here / SNAPSHOTS[ecosystem][0]).write_bytes(data)
+            else:
+                saved = materialize_git(source, revision, work / here, cache)
+                keep = {saved}
+                if old_revision and old_revision != revision:
+                    keep.add(materialize_git(source, old_revision, work / prior, cache))
+                    baseline[old[0]] = (prior, old_revision)
+                for entry in saved.parent.iterdir():
+                    if entry not in keep:
+                        shutil.rmtree(entry)
     (work / "next.toml").write_text(config_text(text, original))
     (work / "current.toml").write_text(config_text(text, current))
-    baseline_text = config_text(text, baseline)
-    blocks = re.split(r"(?m)^\[\[sources\]\]$", baseline_text)
+    blocks = re.split(r"(?m)^\[\[sources\]\]$", config_text(prior_text, baseline))
     (work / "baseline.toml").write_text("[[sources]]".join(
-        [blocks[0]] + [block for block, (_, rev) in zip(blocks[1:], baseline)
-                       if rev and rev != "unavailable"]
+        [blocks[0]] + [block for block, (path, rev) in zip(blocks[1:], baseline)
+                       if rev and (path or mode == "full")]
     ))
     return changed
 
@@ -349,6 +381,7 @@ def main():
         )
         if args.mode != "revalidate" and not args.dry_run:
             shutil.copyfile(work / "next.toml", root / "import/config.toml")
+            shutil.copyfile(work / "next.toml", root / APPLIED_CONFIG)
         (work / "failures.txt").write_text("\n".join(failures) + ("\n" if failures else ""))
         status = "Would accept" if args.dry_run else "Accepted"
         print(f"{status} {len(accepted)} releases; {len(failures)} did not pass.")

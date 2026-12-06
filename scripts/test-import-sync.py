@@ -2,6 +2,7 @@ import importlib.util
 import hashlib
 import io
 from pathlib import Path
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -127,11 +128,71 @@ class ImportSyncTest(unittest.TestCase):
                  patch.object(sync.import_snapshots, "debian_sources", return_value=("new-index", b"index")), \
                  patch.object(sync.import_snapshots, "materialize_debian"):
                 git.return_value.stdout = "new\tHEAD\n"
+                checkout.side_effect = lambda url, revision, target: target.mkdir()
                 self.assertTrue(sync.discover(root, work, "full", offline=False))
                 self.assertEqual([call.args[1] for call in checkout.call_args_list], ["new", "old"])
             baseline = tomllib.loads((work / "baseline.toml").read_text())["sources"]
             self.assertEqual([(s["upstream_revision"], s["path"]) for s in baseline],
                              [("old", "baseline/0"), ("old-index", "")])
+
+    def test_override_only_incremental_discovery_materializes_cached_unchanged_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "import/config.toml"
+            path.parent.mkdir()
+            rev = "a" * 64
+            config = ('[hunter_licenses]\ntiny = "{license}"\n'
+                      '[[sources]]\necosystem = "hunter"\npath = "hunter"\n'
+                      'upstream_url = "https://example.org/hunter"\nupstream_revision = "same"\n'
+                      '[[sources]]\necosystem = "debian"\npath = "debian"\n'
+                      'upstream_url = "https://example.org/Sources.xz"\nupstream_revision = "{rev}"\n')
+            before = config.format(license="BSD-3-Clause", rev=rev)
+            path.write_text(before)
+            (root / sync.APPLIED_CONFIG).write_text(before)
+            warm, work, idle = (root / name for name in ("warm", "work", "idle"))
+            for directory in (warm, work, idle):
+                directory.mkdir()
+            with patch.object(sync, "run") as git, patch.object(sync, "checkout") as checkout, \
+                 patch.object(sync.import_snapshots, "debian_sources", return_value=(rev, b"")):
+                git.return_value.stdout = "same\tHEAD\n"
+
+                def populate(url, revision, target):
+                    target.mkdir()
+                    (target / "recipe").write_text("cached recipe")
+
+                checkout.side_effect = populate
+                self.assertFalse(sync.discover(root, warm, "full", offline=False))
+                self.assertFalse(sync.discover(root, idle, "incremental", offline=False))
+                self.assertFalse((idle / "sources").exists())
+                path.write_text(config.format(license="MIT", rev=rev))
+                self.assertTrue(sync.discover(root, work, "incremental", offline=False))
+                checkout.assert_called_once()
+            baseline = tomllib.loads((work / "baseline.toml").read_text())
+            current = tomllib.loads((work / "current.toml").read_text())
+            self.assertEqual(baseline["hunter_licenses"], {"tiny": "BSD-3-Clause"})
+            self.assertEqual(current["hunter_licenses"], {"tiny": "MIT"})
+            self.assertEqual(baseline["sources"], current["sources"])
+            self.assertEqual((work / "sources/0/recipe").read_text(), "cached recipe")
+            self.assertTrue((work / "sources/1/Sources").is_file())
+
+    def test_only_publication_persists_applied_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "import").mkdir()
+            applied = root / sync.APPLIED_CONFIG
+            applied.write_text("# old\n")
+            work = root / "work"
+            sync.write(work / "plan.json", [])
+            (work / "next.toml").write_text("# new\n")
+            args = ["import-sync.py", "finalize", "--root", str(root), "--work", str(work),
+                    "--mode", "incremental"]
+            with patch.object(sys, "argv", args + ["--dry-run"]):
+                sync.main()
+            self.assertEqual(applied.read_text(), "# old\n")
+            with patch.object(sys, "argv", args):
+                sync.main()
+            self.assertEqual(applied.read_text(), "# new\n")
+            self.assertEqual((root / "import/config.toml").read_text(), "# new\n")
 
     def test_git_metadata_uses_pinned_commits_and_reuses_cache(self):
         snapshots = sync.import_snapshots

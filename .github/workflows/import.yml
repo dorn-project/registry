@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  DORN_REV: b4870cb6decc98ac56b977b868922a47a3f82a911ef3a848ef6c77e8297c9662
+  DORN_REV: 5eec90db3a8d5fa4bf117ac52e2bf03397a957cdf1030222018dfa5152254924
   IMPORT_RELEASE_LIMIT: '20'
 
 jobs:
