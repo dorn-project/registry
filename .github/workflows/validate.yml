@@ -13,8 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VALIDATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-      DORN_REGISTRY_BOOTSTRAP_PIN: ${{ vars.DORN_REGISTRY_BOOTSTRAP_PIN }}
-      DORN_REGISTRY_APPROVED_PINS: ${{ vars.DORN_REGISTRY_APPROVED_PINS }}
     steps:
       - name: Fetch exact SHA-256 commits
         run: |

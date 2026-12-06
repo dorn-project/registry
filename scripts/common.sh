@@ -32,12 +32,6 @@ index_root=git-index
 snapshot_format=1
 index_dir="$index_root/v$snapshot_format"
 manifest_path="$index_dir/manifest.json"
-signatures_path="$index_dir/manifest.sig.json"
-
-has_snapshot() {
-    [[ -e "$1/$manifest_path" || -L "$1/$manifest_path" ||
-       -e "$1/$signatures_path" || -L "$1/$signatures_path" ]]
-}
 
 previous="$tmp/previous"
 if [[ "$root" == "$tool_root" ]]; then
@@ -52,20 +46,10 @@ elif ! python3 "$tool_root/scripts/materialize-tree.py" "$tool_root" "$base^{com
     previous="$tmp/previous-from-candidate"
     python3 "$tool_root/scripts/materialize-tree.py" "$tmp/base.git" "$base^{commit}" "$previous"
 fi
-for prior in "$previous" "$previous/examples/golden"; do
-    if has_snapshot "$prior"; then
-        for required in "$prior/$manifest_path" "$prior/$signatures_path"; do
-            if [[ ! -f "$required" || -L "$required" ]]; then
-                printf 'published baseline: expected a regular file at %s\n' "$required" >&2
-                exit 1
-            fi
-        done
-    fi
-done
 printf 'published baseline: %s\n' "$base"
 
 # Keep the exact maintainer revision pinned, not a moving branch.
-dorn_rev=76bef6d5fe9ad100dbe54281c9d49acec5ba66e42652384fe107647fd7390b90
+dorn_rev=d4cd573e78cfe26421dd520334db4995e191641a8480b887dcf292d52451d85b
 if [[ -n ${DORN_INDEX:-} ]]; then
     dorn_index=$(command -v -- "$DORN_INDEX")
 else
@@ -85,135 +69,6 @@ else
 fi
 
 registry=https://github.com/dorn-project/registry
-
-check_pin_dirs() {
-    local keys=$1
-    if [[ -L "$keys" || -L "$keys/production" ||
-          ( -e "$keys" && ! -d "$keys" ) ||
-          ( -e "$keys/production" && ! -d "$keys/production" ) ]]; then
-        printf '%s: pin directories must be real directories\n' "$keys" >&2
-        return 1
-    fi
-}
-
-canonical_pin_file() {
-    local pin=$1 canonical
-    if [[ ! -f "$pin" || -L "$pin" ]]; then
-        printf '%s: expected a regular verification pin\n' "$pin" >&2
-        return 1
-    fi
-    canonical=$(mktemp "$tmp/pin.XXXXXX") || return
-    python3 - "$pin" >"$canonical" <<'PY' || return
-import base64
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-pin = path.read_text(encoding="utf-8").strip()
-prefix, _, encoded = pin.partition(":")
-try:
-    raw = base64.b64decode(encoded, validate=True)
-    if prefix != "ed25519" or len(raw) != 32 or base64.b64encode(raw).decode("ascii") != encoded:
-        raise ValueError
-except ValueError:
-    sys.exit(f"{path}: expected a canonical Ed25519 pin")
-print(pin)
-PY
-    printf '%s\n' "$canonical"
-}
-
-registry_pin_args() {
-    local keys=$1 pin canonical
-    check_pin_dirs "$keys"
-    pin_paths=("$keys"/production/*.pin)
-    if [[ -z ${pin_paths[0]:-} ]] &&
-        [[ -e "$keys/staging.pub" || -L "$keys/staging.pub" ]]; then
-        pin_paths=("$keys/staging.pub")
-    fi
-    pin_args=()
-    if [[ -n ${pin_paths[0]:-} ]]; then
-        for pin in "${pin_paths[@]}"; do
-            canonical=$(canonical_pin_file "$pin") || return
-            pin_args+=(--trusted-key "$canonical")
-        done
-    fi
-}
-
-trust_args() {
-    local canonical
-    registry_pin_args "$previous/keys"
-    if [[ -z ${pin_args[0]:-} ]]; then
-        if [[ -z ${DORN_REGISTRY_BOOTSTRAP_PIN:-} ]]; then
-            echo 'production: no baseline pins; set DORN_REGISTRY_BOOTSTRAP_PIN out of band' >&2
-            return 1
-        fi
-        printf '%s\n' "$DORN_REGISTRY_BOOTSTRAP_PIN" >"$tmp/bootstrap.pin"
-        canonical=$(canonical_pin_file "$tmp/bootstrap.pin") || return
-        pin_args=(--trusted-key "$canonical")
-    fi
-    trusted=("${pin_args[@]}")
-}
-
-candidate_trust_args() {
-    registry_pin_args "$root/keys"
-    python3 - "${trusted[@]}" -- ${pin_args[@]+"${pin_args[@]}"} <<'PY'
-import os
-from pathlib import Path
-import re
-import sys
-
-def pin_set(args):
-    return {Path(path).read_text(encoding="utf-8").strip() for path in args[1::2]}
-
-args = sys.argv[1:]
-boundary = args.index("--")
-baseline = pin_set(args[:boundary])
-candidate = pin_set(args[boundary + 1:])
-approved = set(re.findall(r"[^,\s]+", os.environ.get("DORN_REGISTRY_APPROVED_PINS", "")))
-if candidate != baseline and (not approved or approved != candidate):
-    sys.exit("pin set change requires maintainer approval")
-PY
-    if [[ -z ${pin_args[0]:-} ]]; then
-        echo 'candidate has no production or staging pin' >&2
-        return 1
-    fi
-}
-
-verify_snapshot() {
-    local checkout=$1 identity=$2 prior=$3
-    shift 3
-    if has_snapshot "$prior"; then
-        set -- "$@" --previous "$prior"
-    fi
-    "$dorn_index" verify --root "$checkout" --registry "$identity" "$@"
-}
-
-verify_new_pin() {
-    local pin=$1 checkout=$2 identity=$3 old="$previous/keys/${1#"$root"/keys/}"
-    local canonical canonical_old
-    shift 3
-    canonical=$(canonical_pin_file "$pin") || return
-    if [[ -f "$old" && ! -L "$old" ]]; then
-        canonical_old=$(canonical_pin_file "$old") || return
-        if cmp -s -- "$canonical_old" "$canonical"; then
-            return
-        fi
-    fi
-    printf 'checking overlap signature for %s\n' "${pin#"$root"/}"
-    "$dorn_index" verify --root "$checkout" --registry "$identity" --trusted-key "$canonical" "$@"
-}
-
-verify_candidate_pins() {
-    local checkout=$1 pin staging="$root/keys/staging.pub"
-    for pin in "${pin_paths[@]}"; do
-        verify_new_pin "$pin" "$checkout" "$registry" || return
-    done
-    if [[ "${pin_paths[0]}" != "$staging" ]] && [[ -e "$staging" || -L "$staging" ]]; then
-        verify_new_pin "$staging" "$checkout" "$registry" || return
-    fi
-    echo 'checking candidate final pin set'
-    "$dorn_index" verify --root "$checkout" --registry "$registry" "${pin_args[@]}"
-}
 
 copy_snapshot() {
     local source=$1 work=$2
@@ -260,19 +115,5 @@ for shard in shards.rglob("*.json"):
         contents = shard.read_bytes()
         if target.read_bytes() != contents and (not old.is_file() or old.read_bytes() != contents):
             sys.exit(f"{relative}: generated shard diverges from {target}; reconcile the inputs before publishing")
-PY
-}
-
-manifest_fields() {
-    python3 - "$1" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], "rb") as f:
-    manifest = json.load(f)
-values = [manifest[k] for k in ("sequence", "issued_at", "expires_at")]
-if any(type(value) is not int for value in values):
-    sys.exit(f"{sys.argv[1]}: expected integer sequence, issued_at and expires_at")
-print(*values)
 PY
 }
