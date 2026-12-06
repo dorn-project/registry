@@ -182,12 +182,13 @@ jobs:
           cargo build --locked --manifest-path "$RUNNER_TEMP/dorn/Cargo.toml" -p dorn-cli -p dorn-index
           python -m pip install meson ninja
           mkdir -p "$RUNNER_TEMP/sync"
-          tar -C "$RUNNER_TEMP/sync" -xf "$RUNNER_TEMP/proposal.tar"
+          (cd "$RUNNER_TEMP" && tar -C sync -xf proposal.tar)
           suffix=
           if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
           python scripts/import-sync.py validate --work "$RUNNER_TEMP/sync" --mode "$MODE" --platform "$PLATFORM" \
             --dorn "$RUNNER_TEMP/dorn/target/debug/dorn$suffix" --index "$RUNNER_TEMP/dorn/target/debug/dorn-index$suffix"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ success() || (!cancelled() && (inputs.dry_run || inputs.test_revalidation_issue)) }}
         with:
           name: result-${{ matrix.platform }}
           path: ${{ runner.temp }}/sync/results/${{ matrix.platform }}
@@ -195,9 +196,10 @@ jobs:
   publish:
     needs: [discover, import, build]
     if: >-
-      always() && needs.import.result == 'success' &&
-      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
-      (github.ref == 'refs/heads/main' || inputs.dry_run || inputs.test_revalidation_issue)
+      !cancelled() && needs.import.result == 'success' &&
+      (inputs.dry_run || inputs.test_revalidation_issue ||
+       (github.ref == 'refs/heads/main' &&
+        (needs.build.result == 'success' || needs.build.result == 'skipped')))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -212,7 +214,7 @@ jobs:
         with:
           name: proposal
           path: ${{ runner.temp }}
-      - if: needs.build.result == 'success'
+      - if: needs.build.result != 'skipped'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: result-*
@@ -283,9 +285,10 @@ jobs:
   report-revalidation:
     needs: [discover, publish]
     if: >-
-      needs.publish.result == 'success' &&
+      !cancelled() &&
       (inputs.test_revalidation_issue ||
-       (!inputs.dry_run && needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'))
+       (needs.publish.result == 'success' && !inputs.dry_run &&
+        needs.discover.outputs.mode == 'revalidate' && needs.publish.outputs.failures == 'true'))
     runs-on: ubuntu-latest
     permissions:
       issues: write

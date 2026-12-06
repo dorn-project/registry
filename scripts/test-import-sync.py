@@ -142,6 +142,29 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual((root / path).read_bytes(), before)
             self.assertEqual(sync.plan(root, candidate, "new-rev", "revalidate", day, 20), [])
 
+    def test_dry_run_records_missing_platform_results_without_publishing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate, work = (Path(tmp) / name for name in ("registry", "candidate", "work"))
+            dry_record = work / "validation.json"
+            keys = {p: f"demo-{p}" for p in sync.PLATFORMS}
+            entry = {"name": "demo", "version": "1.0.0", "keys": keys, "todo": list(keys)}
+            previous = {keys["windows"]: "pass"}
+            sync.write(root / sync.RECORD, previous)
+            results = {"linux": {keys["linux"]: "pass"}, "macos": {keys["macos"]: "fail"}}
+            accepted, failures = sync.finalize(root, candidate, [entry], results, "full", dry_record)
+            self.assertFalse(accepted)
+            self.assertEqual(failures, ["demo@1.0.0: build validation failed on macos; missing build validation on windows"])
+            self.assertEqual(sync.load(dry_record), {
+                keys["linux"]: "pass", keys["macos"]: "fail", keys["windows"]: "missing",
+            })
+            self.assertEqual(sync.load(root / sync.RECORD), previous)
+            with self.assertRaisesRegex(ValueError, "missing windows validation"):
+                sync.finalize(root, candidate, [entry], results, "full")
+            accepted, failures = sync.finalize(root, candidate, [entry], {}, "full", dry_record)
+            self.assertFalse(accepted)
+            self.assertEqual(failures, ["demo@1.0.0: missing build validation on linux, macos, windows"])
+            self.assertEqual(sync.load(dry_record), dict.fromkeys(keys.values(), "missing"))
+
     def test_finalize_holds_transitive_dependents_when_a_batch_dependency_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
