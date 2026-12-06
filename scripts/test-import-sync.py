@@ -117,9 +117,11 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(accepted, [])
             self.assertIn("windows", failures[0])
             self.assertFalse((root / path).exists())
-            entries = sync.plan(root, candidate, "rev", "incremental", 0, 20)
-            self.assertEqual(entries[0]["todo"], ["windows"])
-            results["windows"][keys["windows"]] = "pass"
+            self.assertEqual(sync.load(root / sync.RECORD)[keys["windows"]], "fail")
+            self.assertEqual(sync.plan(root, candidate, "rev", "incremental", 0, 20), [])
+            entries = sync.plan(root, candidate, "rev2", "incremental", 0, 20)
+            self.assertEqual(entries[0]["todo"], list(sync.PLATFORMS))
+            results = {p: {entries[0]["keys"][p]: "pass"} for p in sync.PLATFORMS}
             accepted, failures = sync.finalize(root, candidate, entries, results, "full")
             self.assertEqual(accepted, [("fixture", "1.0.0")])
             self.assertEqual(failures, [])
@@ -135,6 +137,7 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(accepted, [])
             self.assertTrue(failures)
             self.assertEqual((root / path).read_bytes(), before)
+            self.assertEqual(sync.plan(root, candidate, "new-rev", "revalidate", day, 20), [])
 
     def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -289,7 +292,7 @@ class ImportSyncTest(unittest.TestCase):
             sync.write(work / "plan.json", [])
             (work / "next.toml").write_text("# new\n")
             args = ["import-sync.py", "finalize", "--root", str(root), "--work", str(work),
-                    "--mode", "incremental"]
+                    "--mode", "incremental", "--revision", "dorn"]
             with patch.object(sys, "argv", args + ["--dry-run"]):
                 sync.main()
             self.assertEqual(applied.read_text(), "# old\n")
@@ -298,7 +301,7 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(applied.read_text(), "# new\n")
             self.assertEqual((root / "import/config.toml").read_text(), "# new\n")
 
-    def test_checkpoint_retries_failed_and_capped_sources_at_their_scanned_revisions(self):
+    def test_checkpoint_retries_only_capped_sources_and_weekly_uses_latest_revisions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             work = root / "work"
@@ -326,16 +329,26 @@ class ImportSyncTest(unittest.TestCase):
             results["windows"][entries[1]["keys"]["windows"]] = "fail"
             accepted, failures = sync.finalize(root, candidate, entries, results, "incremental")
             self.assertEqual(len(failures), 1)
-            sync.advance_checkpoint(root, work, candidate, accepted)
+            sync.advance_checkpoint(root, work, candidate, accepted, "dorn")
             saved = tomllib.loads((root / sync.APPLIED_CONFIG).read_text())["sources"]
-            self.assertEqual([src["upstream_revision"] for src in saved], ["scanned", "old", "old"])
+            self.assertEqual([src["upstream_revision"] for src in saved], ["scanned", "scanned", "old"])
+            self.assertEqual(sync.load(root / sync.PENDING_SOURCES),
+                             [["c-capped", "https://example.org/c-capped", "scanned"]])
             retry = root / "retry"
             retry.mkdir()
             self.assertTrue(sync.discover(root, retry, "incremental", offline=True))
             current = tomllib.loads((retry / "current.toml").read_text())["sources"]
             baseline = tomllib.loads((retry / "baseline.toml").read_text())["sources"]
             self.assertEqual([src["upstream_revision"] for src in current], ["scanned"] * 3)
-            self.assertEqual([src["ecosystem"] for src in baseline], ["a-ready"])
+            self.assertEqual([src["ecosystem"] for src in baseline], ["a-ready", "b-failed"])
+            weekly = root / "weekly"
+            weekly.mkdir()
+            with patch.object(sync, "probe_source", return_value=("latest", None)) as probe, \
+                 patch.object(sync, "stage_source", return_value=False):
+                self.assertTrue(sync.discover(root, weekly, "full", offline=False))
+                self.assertEqual([call.args[1] for call in probe.call_args_list], [None] * 3)
+            current = tomllib.loads((weekly / "current.toml").read_text())["sources"]
+            self.assertEqual([src["upstream_revision"] for src in current], ["latest"] * 3)
 
     def test_arch_batches_are_paced_and_retry_transient_http_errors(self):
         snapshots = sync.import_snapshots
@@ -386,7 +399,7 @@ class ImportSyncTest(unittest.TestCase):
             self.assertTrue((work / "sources/1").is_dir())
             self.assertEqual(sync.load(work / sync.DISCOVERY_FAILURES),
                              [["arch", "https://example.org/arch", "GraphQL unavailable"]])
-            sync.advance_checkpoint(root, work, work / "candidate", [])
+            sync.advance_checkpoint(root, work, work / "candidate", [], "dorn")
             applied = tomllib.loads((root / sync.APPLIED_CONFIG).read_text())["sources"]
             self.assertEqual([src["upstream_revision"] for src in applied], ["old", "new"])
 

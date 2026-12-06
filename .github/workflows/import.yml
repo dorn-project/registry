@@ -237,7 +237,7 @@ jobs:
           done
           args=()
           if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
-          python3 scripts/import-sync.py finalize --work "$root" --mode "$MODE" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/import-sync.py finalize --work "$root" --mode "$MODE" --revision "$DORN_REV" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           if [[ -s "$root/failures.txt" ]]; then
             echo 'failures=true' >> "$GITHUB_OUTPUT"
             cat "$root/failures.txt" >> "$GITHUB_STEP_SUMMARY"

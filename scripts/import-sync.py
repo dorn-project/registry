@@ -63,6 +63,14 @@ def key(release, revision, platform):
     ])
 
 
+def validation_keys(release, revision):
+    return {platform: key(release, revision, platform) for platform in PLATFORMS}
+
+
+def quarantined(record, keys):
+    return any(record.get(key) == "fail" for key in keys.values())
+
+
 def identity(name, version):
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*", name):
         raise ValueError(f"invalid package name: {name!r}")
@@ -246,11 +254,12 @@ def discover(root, work, mode, offline, cache=None, run_unchanged=False):
     changed = False
     for i, source in enumerate(config["sources"]):
         ecosystem, url = source_key(source)
-        retry = pending.get((ecosystem, url))
+        retry = pending.get((ecosystem, url)) if mode == "incremental" else None
         revision, data = retry or source["upstream_revision"], None
         override = OVERRIDES.get(ecosystem)
         old = old_sources.get((ecosystem, url))
-        if (ecosystem, url) in pending or (not has_applied and override and config.get(override)):
+        if ((mode == "incremental" and (ecosystem, url) in pending)
+                or (not has_applied and override and config.get(override))):
             old = None
         enabled = source.get("enabled", True)
         if enabled and not offline:
@@ -306,12 +315,13 @@ def plan(root, candidate, revision, mode, day, limit):
             if old[item] != release:
                 raise ValueError(f"candidate modified published release {item}")
             continue
-        keys = {platform: key(release, revision, platform) for platform in PLATFORMS}
+        keys = validation_keys(release, revision)
+        if quarantined(record, keys):
+            continue
         todo = [p for p in PLATFORMS if mode == "revalidate" or record.get(keys[p]) != "pass"]
         selected.append({"name": item[0], "version": item[1], "keys": keys, "todo": todo})
     if mode == "revalidate":
         return selected
-    selected.sort(key=lambda entry: any(record.get(k) == "fail" for k in entry["keys"].values()))
     return selected[:limit]
 
 
@@ -410,11 +420,12 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
     return accepted, failures
 
 
-def advance_checkpoint(root, work, candidate, accepted):
+def advance_checkpoint(root, work, candidate, accepted, revision):
     published = set(dict(releases(root))) | set(accepted)
+    record = load(root / RECORD, {})
     pending = set()
     for (name, version), release in releases(candidate, published=False):
-        if (name, version) in published:
+        if (name, version) in published or quarantined(record, validation_keys(release, revision)):
             continue
         provenance = load(candidate / "import/provenance" / f"{name}.json")["versions"][version]
         pending.update(source_key(source) for source in provenance["candidates"])
@@ -478,13 +489,15 @@ def main():
         validate(root, candidate, plan_path, args.dorn, args.index, args.platform,
                  work / "results" / args.platform / "result.json")
     else:
+        if args.mode != "revalidate" and not args.dry_run and not args.revision:
+            parser.error("finalize requires --revision when advancing import checkpoints")
         accepted, failures = finalize(
             root, candidate, load(plan_path),
             {p: load(work / "results" / p / "result.json", {}) for p in PLATFORMS}, args.mode,
             dry_run_record=work / RECORD.name if args.dry_run else None,
         )
         if args.mode != "revalidate" and not args.dry_run:
-            advance_checkpoint(root, work, candidate, accepted)
+            advance_checkpoint(root, work, candidate, accepted, args.revision)
         (work / "failures.txt").write_text("\n".join(failures) + ("\n" if failures else ""))
         status = "Would accept" if args.dry_run else "Accepted"
         print(f"{status} {len(accepted)} releases; {len(failures)} did not pass.")
