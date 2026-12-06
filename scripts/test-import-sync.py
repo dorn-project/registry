@@ -358,6 +358,80 @@ class ImportSyncTest(unittest.TestCase):
             unblocked = sync.plan(root, candidate, "dorn", "incremental", 0, 3)
             self.assertEqual([entry["name"] for entry in unblocked], ["runtime"])
 
+    def test_missing_dependency_settles_checkpoint_and_replays_when_available(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "work"
+            candidate = work / "candidate"
+            src = ("feed", "https://example.org/feed")
+            config = ('[[sources]]\necosystem = "feed"\npath = "feed"\n'
+                      'upstream_url = "https://example.org/feed"\nupstream_revision = "old"\n')
+            payload = {"version": "1.0.0", "build": {"patches": []}, "features": {},
+                       "source": {"blake3": "fixture", "strip_components": 1}}
+            sync.write(candidate / "packages/app/index.json", {"name": "app", "versions": [
+                dict(payload, dependencies=[{"name": "library", "req": "*"},
+                                            {"name": "optional", "req": "*", "optional": True}])]})
+            sync.write(candidate / "import/provenance/app.json", {"versions": {
+                "1.0.0": {"candidates": [dict(zip(("ecosystem", "upstream_url"), src))]}}})
+            (root / "import").mkdir()
+            (root / "import/config.toml").write_text(config)
+            (work / "next.toml").write_text(config.replace('"old"', '"scanned"'))
+            entries = sync.plan(root, candidate, "dorn", "incremental", 0, 20)
+            self.assertEqual(entries, [])
+            accepted, failures = sync.finalize(root, candidate, entries, {}, "incremental")
+            self.assertEqual(failures, ["app@1.0.0: missing_dependency: library"])
+            sync.advance_checkpoint(root, work, candidate, accepted, "dorn")
+            self.assertIn('upstream_revision = "scanned"', (root / sync.APPLIED_CONFIG).read_text())
+            self.assertFalse((root / sync.PENDING_SOURCES).exists())
+            self.assertFalse((root / sync.RECORD).exists())
+            self.assertEqual(sync.load(root / sync.MISSING_DEPENDENCIES), [
+                {"name": "app", "version": "1.0.0", "dependencies": ["library"],
+                 "reason": "missing_dependency: library",
+                 "sources": [list(src)]}])
+            retry = root / "retry"
+            retry.mkdir()
+            self.assertFalse(sync.discover(root, retry, "incremental", offline=True))
+            self.assertNotIn("[[sources]]", (retry / "baseline.toml").read_text())
+            sync.write(candidate / "packages/library/index.json", {"name": "library", "versions": [
+                dict(payload, dependencies=[])]})
+            self.assertEqual([entry["name"] for entry in
+                              sync.plan(root, candidate, "dorn", "incremental", 0, 20)], ["app", "library"])
+            sync.write(root / "git-index/v1/packages/library.json", {"name": "library", "versions": [
+                dict(payload, dependencies=[])]})
+            self.assertTrue(sync.discover(root, retry, "incremental", offline=True))
+            self.assertEqual([entry["name"] for entry in
+                              sync.plan(root, candidate, "dorn", "incremental", 0, 20)], ["app"])
+
+    def test_failed_validation_keeps_first_compiler_error_and_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            candidate = work / "candidate"
+            sync.write(candidate / "packages/app/index.json", {"name": "app", "versions": [
+                {"version": "1.0.0", "yanked": False}]})
+            sync.write(candidate / "import/provenance/app.json", {"versions": {"1.0.0": {}}})
+            plan = work / "plan.json"
+            sync.write(plan, [{"name": "app", "version": "1.0.0", "keys": {"linux": "key"}, "todo": ["linux"]}])
+
+            def run_validation(*args, **kwargs):
+                temp = kwargs["cwd"]
+                if args[-1] == "lock":
+                    (temp / "dorn.lock").write_text('[[package]]\nname="app"\nversion="1.0.0"\n')
+                    return
+                debug = temp / "cache/build/unit/build/dorn-build.log"
+                debug.parent.mkdir(parents=True)
+                debug.write_text("foo.cpp:42: error: invalid conversion\n" + "warning: noisy\n" * 60)
+                kwargs["stdout"].write(b"ninja: build stopped: subcommand failed.\n")
+                raise subprocess.CalledProcessError(1, args)
+
+            with patch.object(sync, "run"), patch.object(sync, "commit_validation_snapshot"), \
+                 patch.object(sync, "run_validation", side_effect=run_validation):
+                output = work / "result.json"
+                sync.validate(work, candidate, plan, "dorn", "index", "linux", output)
+            log = (work / "logs/0.log").read_text()
+            self.assertIn("foo.cpp:42: error: invalid conversion", log)
+            self.assertIn("ninja: build stopped: subcommand failed.", log)
+            self.assertEqual(sync.load(output), {"key": "fail"})
+
     def test_full_discovery_keeps_comparable_and_unavailable_baselines(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

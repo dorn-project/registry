@@ -30,6 +30,7 @@ GIT_METADATA = {"arch", "conda-forge"}
 OVERRIDES = {"wrapdb": "wrapdb_licenses", "hunter": "hunter_licenses", "cget": "cget_licenses"}
 APPLIED_CONFIG = Path("import/applied.toml")
 PENDING_SOURCES = Path("import/pending-sources.json")
+MISSING_DEPENDENCIES = Path("import/missing-dependencies.json")
 DISCOVERY_FAILURES = "discovery-failures.json"
 SOURCE_ERRORS = (OSError, subprocess.CalledProcessError, ValueError, KeyError, lzma.LZMAError, tarfile.TarError)
 
@@ -155,6 +156,24 @@ def proposed_dependencies(proposed, published, batch=()):
             edges.update(other for other in candidates[dep["name"]]
                          if (not available or other in batch) and matches_requirement(other[1], req))
     return graph
+
+
+def missing_dependencies(proposed, published):
+    available = {name for name, _ in proposed.keys() | published.keys()}
+    missing = {}
+    for item, release in proposed.items():
+        if item in published:
+            continue
+        absent = sorted({dep["name"] for dep in release["dependencies"]
+                         if not dep.get("optional") and dep.get("source") is None
+                         and dep.get("cfg") is None and dep["name"] not in available})
+        if absent:
+            missing[item] = absent
+    return missing
+
+
+def missing_dependency_reason(names):
+    return "; ".join(f"missing_dependency: {name}" for name in names)
 
 
 def dependency_closure(item, graph):
@@ -318,6 +337,8 @@ def discover(root, work, mode, offline, cache=None, run_unchanged=False):
     prior_text = applied.read_text() if has_applied else text
     previous = tomllib.loads(prior_text)
     pending = {(ecosystem, url): revision for ecosystem, url, revision in load(root / PENDING_SOURCES, [])}
+    quarantine = load(root / MISSING_DEPENDENCIES, [])
+    replay = {tuple(source) for entry in quarantine for source in entry["sources"]}
     old_sources = {source_key(src): (i, src) for i, src in enumerate(previous["sources"])
                    if src.get("enabled", True)}
     original, current, inputs = [], [], []
@@ -330,7 +351,8 @@ def discover(root, work, mode, offline, cache=None, run_unchanged=False):
         failures.append((ecosystem, url, str(error)))
         disabled.add(i)
 
-    changed = False
+    published_names = {name for (name, _), _ in releases(root)} if quarantine else set()
+    changed = any(published_names.issuperset(entry["dependencies"]) for entry in quarantine)
     for i, source in enumerate(config["sources"]):
         ecosystem, url = source_key(source)
         retry = pending.get((ecosystem, url)) if mode == "incremental" else None
@@ -375,8 +397,8 @@ def discover(root, work, mode, offline, cache=None, run_unchanged=False):
     write(work / DISCOVERY_FAILURES, failures)
     blocks = re.split(r"(?m)^\[\[sources\]\]$", config_text(prior_text, baseline))
     (work / "baseline.toml").write_text("[[sources]]".join(
-        [blocks[0]] + [block for block, (path, rev) in zip(blocks[1:], baseline)
-                       if rev and (path or mode == "full")]
+        [blocks[0]] + [block for block, (path, rev), src in zip(blocks[1:], baseline, previous["sources"])
+                       if rev and (path or mode == "full") and source_key(src) not in replay]
     ))
     return changed
 
@@ -385,6 +407,7 @@ def plan(root, candidate, revision, mode, day, limit):
     old = dict(releases(root))
     record = load(root / RECORD, {})
     source = old if mode == "revalidate" else dict(releases(candidate, published=False))
+    missing = missing_dependencies(source, old)
     entries = {}
     for item, release in source.items():
         if mode == "revalidate":
@@ -393,6 +416,8 @@ def plan(root, candidate, revision, mode, day, limit):
         elif item in old:
             if old[item] != release:
                 raise ValueError(f"candidate modified published release {item}")
+            continue
+        if item in missing:
             continue
         keys = validation_keys(release, revision)
         if quarantined(record, keys):
@@ -440,6 +465,25 @@ def run_validation(*args, timeout, **kwargs):
             raise
         if status:
             raise subprocess.CalledProcessError(status, args)
+
+
+def append_build_errors(cache, log):
+    build = cache / "build"
+    if not build.is_dir():
+        return
+    for path in sorted(build.glob("*/build/dorn-*.log")):
+        if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(cache.resolve()):
+            continue
+        count = 0
+        with path.open("rb") as source:
+            for line in source:
+                if re.search(rb"\berror\b|^FAILED:", line, re.IGNORECASE):
+                    if count == 0:
+                        log.write(f"\nFirst errors from {path.relative_to(cache)}:\n".encode())
+                    log.write(line[:4096].rstrip(b"\r\n") + b"\n")
+                    count += 1
+                    if count == 8:
+                        break
 
 
 def validate(root, candidate, plan_path, dorn, index, platform, output):
@@ -499,6 +543,10 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
             # shortcut: trust unsandboxed hosted-runner results; a forged pass only lists a release pinned to its upstream archive hash. Add sandboxing if publication ever trusts build outputs.
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError) as error:
                 log.write(f"\n{error}\n".encode())
+                try:
+                    append_build_errors(temp / "cache", log)
+                except OSError as log_error:
+                    log.write(f"Could not read build diagnostics: {log_error}\n".encode())
                 record[entry["keys"][platform]] = "fail"
             else:
                 record[entry["keys"][platform]] = "pass"
@@ -509,6 +557,9 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
     record = load(root / RECORD, {})
     proposed = dict(releases(candidate, published=False))
     failures, accepted = [], []
+    if mode != "revalidate":
+        failures.extend(f"{name}@{version}: {missing_dependency_reason(deps)}" for (name, version), deps in
+                        sorted(missing_dependencies(proposed, dict(releases(root))).items()))
     for entry in entries:
         item = identity(entry["name"], entry["version"])
         for platform in entry["todo"]:
@@ -558,22 +609,35 @@ def advance_checkpoint(root, work, candidate, accepted, revision):
     published.update((item, proposed[item]) for item in accepted)
     record = load(root / RECORD, {})
     failed = {item for item, release in proposed.items() if quarantined(record, validation_keys(release, revision))}
+    missing = missing_dependencies(proposed, published)
     graph = proposed_dependencies(proposed, published)
     pending, blocked = set(), set()
+    skipped = {(ecosystem, url) for ecosystem, url, _ in load(work / DISCOVERY_FAILURES, [])}
+    quarantine = {(entry["name"], entry["version"]): entry
+                  for entry in load(root / MISSING_DEPENDENCIES, [])
+                  if any(tuple(source) in skipped for source in entry["sources"])}
     for item in proposed:
-        if item in published or item in failed:
+        if item in published or (item in failed and item not in missing):
             continue
         name, version = item
         provenance = load(candidate / "import/provenance" / f"{name}.json")["versions"][version]
-        retry = blocked if dependency_closure(item, graph) & failed else pending
-        retry.update(source_key(source) for source in provenance["candidates"])
+        sources = {source_key(source) for source in provenance["candidates"]}
+        if item in missing:
+            quarantine[item] = {"name": name, "version": version, "dependencies": missing[item],
+                                "reason": missing_dependency_reason(missing[item]), "sources": sorted(sources)}
+        else:
+            retry = blocked if dependency_closure(item, graph) & (failed | missing.keys()) else pending
+            retry.update(sources)
+    if quarantine:
+        write(root / MISSING_DEPENDENCIES, [quarantine[item] for item in sorted(quarantine)])
+    else:
+        (root / MISSING_DEPENDENCIES).unlink(missing_ok=True)
     text = (work / "next.toml").read_text()
     config_path, applied = root / "import/config.toml", root / APPLIED_CONFIG
     prior = applied if applied.is_file() else config_path
     old = ({source_key(src): src["upstream_revision"] for src in tomllib.loads(prior.read_text()).get("sources", [])}
            if prior.is_file() else {})
     sources = tomllib.loads(text).get("sources", [])
-    skipped = {(ecosystem, url) for ecosystem, url, _ in load(work / DISCOVERY_FAILURES, [])}
     prior_retries = {(ecosystem, url): revision for ecosystem, url, revision in load(root / PENDING_SOURCES, [])}
     retries = {key: prior_retries.get(key) for key in skipped}
     retries.update((source_key(src), src["upstream_revision"]) for src in sources if source_key(src) in pending)
