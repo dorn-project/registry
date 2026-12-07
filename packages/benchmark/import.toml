@@ -1,0 +1,3 @@
+[build.options]
+"cmake.BENCHMARK_ENABLE_TESTING" = "OFF"
+"cmake.BENCHMARK_ENABLE_GTEST_TESTS" = "OFF"
