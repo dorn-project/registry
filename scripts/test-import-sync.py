@@ -437,6 +437,21 @@ class ImportSyncTest(unittest.TestCase):
             entries = sync.plan(root, candidate, "rev", "full", 0, 1)
             self.assertEqual([(e["name"], e["version"]) for e in entries], [("bandicoot", "1.0.0")])
 
+    def test_plan_selects_a_dependency_with_the_requested_feature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*", "features": ["tls"]}])
+            published = dict(base, version="1.0.0")
+            compatible = dict(base, version="2.0.0", features={"tls": []})
+            newer = dict(base, version="3.0.0")
+            sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [published]})
+            for name, versions in (("app", [app]), ("lib", [published, newer, compatible])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+
     def test_validation_cache_retries_after_dependency_fallback(self):
         for previous_result in ("pass", "fail"):
             with self.subTest(previous_result=previous_result), tempfile.TemporaryDirectory() as tmp:

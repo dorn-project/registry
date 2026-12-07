@@ -143,6 +143,11 @@ def release_order(item):
     return tuple(map(int, core.split("."))), prerelease_order(pre), version
 
 
+def matches_dependency(version, release, dep):
+    return matches_requirement(version, dep["req"]) and all(
+        feature == "default" or feature in release.get("features", {}) for feature in dep.get("features", ()))
+
+
 def proposed_dependencies(proposed, published, eligible):
     candidates, existing = {}, {}
     for item, release in proposed.items():
@@ -159,10 +164,9 @@ def proposed_dependencies(proposed, published, eligible):
         for dep in proposed[item]["dependencies"]:
             if dep.get("source") is not None or dep["name"] not in candidates:
                 continue
-            req = dep["req"]
-            if any(matches_requirement(other[1], req) for other in existing.get(dep["name"], ())):
+            if any(matches_dependency(other[1], published[other], dep) for other in existing.get(dep["name"], ())):
                 continue
-            matches = [other for other in candidates[dep["name"]] if matches_requirement(other[1], req)]
+            matches = [other for other in candidates[dep["name"]] if matches_dependency(other[1], proposed[other], dep)]
             if matches:
                 choices.append(matches)
     # An alternative is viable only if its own dependency groups have a viable choice.
@@ -242,7 +246,7 @@ def validation_dependencies(item, release, published, proposed):
             for version, dependency in versions.items():
                 dependency_id = name, version
                 context = dependency_id, requested
-                if dependency_id != item and context not in seen and matches_requirement(version, dep["req"]):
+                if dependency_id != item and context not in seen and matches_dependency(version, dependency, dep):
                     seen.add(context)
                     todo.append((dependency, requested))
                     if dependency_id not in dependencies:
