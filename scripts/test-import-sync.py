@@ -225,6 +225,37 @@ class ImportSyncTest(unittest.TestCase):
             self.assertEqual(sync.load(root / sync.RECORD)["app-windows"], "pass")
             self.assertEqual(set(dict(sync.releases(root, published=False))), set(accepted))
 
+    def test_finalize_holds_dependents_until_batch_upgrades_are_validated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*"}])
+            older, newer = dict(base, version="1.0.0"), dict(base, version="2.0.0")
+            lib_shard = root / "git-index/v1/packages/lib.json"
+            sync.write(lib_shard, {"name": "lib", "versions": [older]})
+            for name, versions in (("app", [app]), ("lib", [older, newer])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"versions": {release["version"]: {} for release in versions}})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            failed_results = {**results, "windows": {**results["windows"], entries[1]["keys"]["windows"]: "fail"}}
+            accepted, failures = sync.finalize(root, candidate, entries, failed_results, "full", Path(tmp) / "dry")
+            self.assertEqual(accepted, [("app", "1.0.0")])
+            self.assertEqual(failures, ["lib@2.0.0: build validation failed on windows"])
+            accepted, failures = sync.finalize(root, candidate, entries, results, "full")
+            self.assertEqual(accepted, [("lib", "2.0.0")])
+            self.assertEqual(failures, ["app@1.0.0: dependency candidates changed; revalidation required"])
+            sync.write(lib_shard, {"name": "lib", "versions": [older, newer]})
+            retry, = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual(retry["name"], "app")
+            self.assertEqual(retry["todo"], list(sync.PLATFORMS))
+            self.assertNotEqual(retry["keys"], entries[0]["keys"])
+            results = {p: {retry["keys"][p]: "pass"} for p in sync.PLATFORMS}
+            self.assertEqual(sync.finalize(root, candidate, [retry], results, "full"), ([("app", "1.0.0")], []))
+
     def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

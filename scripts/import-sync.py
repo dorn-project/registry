@@ -214,6 +214,7 @@ def releases_by_name(releases):
 
 
 def validation_dependencies(item, release, published, proposed):
+    # Fingerprint all reachable choices because Dorn can backtrack to a different version.
     added = releases_by_name(proposed)
     seen = {item}
     todo = [release]
@@ -660,14 +661,28 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
         graph = proposed_dependencies(proposed, published, batch)
         if graph.keys() != batch:
             raise ValueError("planned release is missing a viable dependency")
+        indexed = releases_by_name(published)
         ready = set(accepted)
         while True:
             blocked = {item: min(graph[item] - ready) for item in sorted(ready) if graph[item] - ready}
-            if not blocked:
-                break
-            ready.difference_update(blocked)
             for (name, version), (dep, dep_version) in blocked.items():
                 failures.append(f"{name}@{version}: pending proposed dependency {dep}@{dep_version}")
+            if blocked:
+                ready.difference_update(blocked)
+                continue
+            changed = set()
+            for item in sorted(ready):
+                closure = dependency_closure(item, graph) - {item}
+                tested = validation_dependencies(item, proposed[item], indexed,
+                                                 {dep: proposed[dep] for dep in closure})
+                available = validation_dependencies(item, proposed[item], indexed,
+                                                    {dep: proposed[dep] for dep in ready - {item}})
+                if tested != available:
+                    changed.add(item)
+                    failures.append(f"{item[0]}@{item[1]}: dependency candidates changed; revalidation required")
+            if not changed:
+                break
+            ready.difference_update(changed)
         accepted = [item for item in accepted if item in ready]
         if dry_run_record is None:
             for item in accepted:
