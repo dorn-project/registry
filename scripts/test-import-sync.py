@@ -256,6 +256,25 @@ class ImportSyncTest(unittest.TestCase):
             results = {p: {retry["keys"][p]: "pass"} for p in sync.PLATFORMS}
             self.assertEqual(sync.finalize(root, candidate, [retry], results, "full"), ([("app", "1.0.0")], []))
 
+    def test_finalize_does_not_hold_upgrade_for_an_inactive_optional_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", features={"extras": ["dep:lib"]},
+                       dependencies=[{"name": "lib", "req": "*", "optional": True}])
+            older = dict(base, version="1.0.0")
+            newer = dict(base, version="2.0.0", dependencies=[{"name": "app", "req": "*"}])
+            sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [older]})
+            for name, versions in (("app", [app]), ("lib", [older, newer])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"versions": {release["version"]: {} for release in versions}})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            self.assertEqual(sync.finalize(root, candidate, entries, results, "full"),
+                             ([("app", "1.0.0"), ("lib", "2.0.0")], []))
+
     def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

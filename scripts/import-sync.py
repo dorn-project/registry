@@ -216,22 +216,38 @@ def releases_by_name(releases):
 def validation_dependencies(item, release, published, proposed):
     # Fingerprint all reachable choices because Dorn can backtrack to a different version.
     added = releases_by_name(proposed)
-    seen = {item}
-    todo = [release]
-    dependencies = []
+    seen = set()
+    todo = [(release, ("default",))]
+    dependencies = {}
     while todo:
-        for dep in todo.pop()["dependencies"]:
-            if dep.get("source") is not None:
+        current, requested = todo.pop()
+        features, optional = set(), set()
+        pending = list(requested)
+        while pending:
+            feature = pending.pop()
+            if feature in features:
+                continue
+            features.add(feature)
+            for implied in current.get("features", {}).get(feature, ()):
+                if implied.startswith("dep:"):
+                    optional.add(implied[4:])
+                else:
+                    pending.append(implied)
+        for dep in current["dependencies"]:
+            if dep.get("source") is not None or (dep.get("optional") and dep["name"] not in optional):
                 continue
             name = dep["name"]
+            requested = tuple(dep.get("features", ())) + (("default",) if dep.get("default_features", True) else ())
             versions = published.get(name, {}) | added.get(name, {})
             for version, dependency in versions.items():
                 dependency_id = name, version
-                if dependency_id not in seen and matches_requirement(version, dep["req"]):
-                    seen.add(dependency_id)
-                    todo.append(dependency)
-                    dependencies.append((name, version, digest(dependency)))
-    return sorted(dependencies)
+                context = dependency_id, requested
+                if dependency_id != item and context not in seen and matches_requirement(version, dep["req"]):
+                    seen.add(context)
+                    todo.append((dependency, requested))
+                    if dependency_id not in dependencies:
+                        dependencies[dependency_id] = digest(dependency)
+    return [(name, version, checksum) for (name, version), checksum in sorted(dependencies.items())]
 
 
 def validation_plan(proposed, published, eligible, revision, record):
