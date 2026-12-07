@@ -387,6 +387,30 @@ class ImportSyncTest(unittest.TestCase):
             entries = sync.plan(root, candidate, "rev", "full", 0, 1)
             self.assertEqual([(e["name"], e["version"]) for e in entries], [("bandicoot", "1.0.0")])
 
+    def test_validation_cache_retries_after_dependency_fallback(self):
+        for previous_result in ("pass", "fail"):
+            with self.subTest(previous_result=previous_result), tempfile.TemporaryDirectory() as tmp:
+                root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+                base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                        "features": {}, "dependencies": []}
+                app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*"}])
+                older, newer = dict(base, version="1.0.0"), dict(base, version="2.0.0")
+                for name, versions in (("app", [app]), ("lib", [older, newer])):
+                    sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+                first = next(e for e in entries if e["name"] == "app")
+                failed = next(e for e in entries if e["name"] == "lib")
+                self.assertEqual(failed["version"], "2.0.0")
+                sync.write(root / sync.RECORD, dict.fromkeys(first["keys"].values(), previous_result) |
+                           {failed["keys"]["windows"]: "fail"})
+                entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+                self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "1.0.0")])
+                fallback = entries[0]
+                self.assertNotEqual(fallback["keys"], first["keys"])
+                self.assertEqual(fallback["todo"], list(sync.PLATFORMS))
+                sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [older]})
+                self.assertEqual(sync.plan(root, candidate, "rev", "full", 0, 2), [fallback])
+
     def test_missing_dependency_settles_checkpoint_and_replays_when_available(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
