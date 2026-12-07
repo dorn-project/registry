@@ -85,12 +85,13 @@ class ImportSyncTest(unittest.TestCase):
                                              stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
             self.assertEqual(process.wait.call_count, 2)
 
-    def test_validation_registry_contains_the_planned_batch_on_each_platform(self):
+    def test_validation_registry_contains_only_the_planned_closure_on_each_platform(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "registry"
             candidate = Path(tmp) / "candidate"
-            for name in ("app", "dependency", "published", "unplanned"):
-                release = {"version": "1.0.0", "yanked": False}
+            for name in ("app", "dependency", "published", "unrelated", "unplanned"):
+                release = {"version": "1.0.0", "yanked": False, "dependencies": (
+                    [{"name": "dependency", "req": "*"}] if name == "app" else [])}
                 if name == "published":
                     sync.write(root / "git-index/v1/packages/published.json",
                                {"name": name, "versions": [release]})
@@ -103,6 +104,7 @@ class ImportSyncTest(unittest.TestCase):
             sync.write(plan_path, [
                 {"name": "app", "version": "1.0.0", "keys": keys, "todo": list(keys)},
                 {"name": "dependency", "version": "1.0.0", "todo": []},
+                {"name": "unrelated", "version": "1.0.0", "todo": []},
             ])
 
             def run(*args, **kwargs):
@@ -222,6 +224,56 @@ class ImportSyncTest(unittest.TestCase):
             self.assertIn("middle@1.0.0: pending proposed dependency leaf@1.0.0", failures)
             self.assertEqual(sync.load(root / sync.RECORD)["app-windows"], "pass")
             self.assertEqual(set(dict(sync.releases(root, published=False))), set(accepted))
+
+    def test_finalize_holds_dependents_until_batch_upgrades_are_validated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*"}])
+            older, newer = dict(base, version="1.0.0"), dict(base, version="2.0.0")
+            lib_shard = root / "git-index/v1/packages/lib.json"
+            sync.write(lib_shard, {"name": "lib", "versions": [older]})
+            for name, versions in (("app", [app]), ("lib", [older, newer])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"versions": {release["version"]: {} for release in versions}})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            failed_results = {**results, "windows": {**results["windows"], entries[1]["keys"]["windows"]: "fail"}}
+            accepted, failures = sync.finalize(root, candidate, entries, failed_results, "full", Path(tmp) / "dry")
+            self.assertEqual(accepted, [("app", "1.0.0")])
+            self.assertEqual(failures, ["lib@2.0.0: build validation failed on windows"])
+            accepted, failures = sync.finalize(root, candidate, entries, results, "full")
+            self.assertEqual(accepted, [("lib", "2.0.0")])
+            self.assertEqual(failures, ["app@1.0.0: dependency candidates changed; revalidation required"])
+            sync.write(lib_shard, {"name": "lib", "versions": [older, newer]})
+            retry, = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual(retry["name"], "app")
+            self.assertEqual(retry["todo"], list(sync.PLATFORMS))
+            self.assertNotEqual(retry["keys"], entries[0]["keys"])
+            results = {p: {retry["keys"][p]: "pass"} for p in sync.PLATFORMS}
+            self.assertEqual(sync.finalize(root, candidate, [retry], results, "full"), ([("app", "1.0.0")], []))
+
+    def test_finalize_does_not_hold_upgrade_for_an_inactive_optional_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", features={"extras": ["dep:lib"]},
+                       dependencies=[{"name": "lib", "req": "*", "optional": True}])
+            older = dict(base, version="1.0.0")
+            newer = dict(base, version="2.0.0", dependencies=[{"name": "app", "req": "*"}])
+            sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [older]})
+            for name, versions in (("app", [app]), ("lib", [older, newer])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                sync.write(candidate / f"import/provenance/{name}.json",
+                           {"versions": {release["version"]: {} for release in versions}})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            self.assertEqual(sync.finalize(root, candidate, entries, results, "full"),
+                             ([("app", "1.0.0"), ("lib", "2.0.0")], []))
 
     def test_revalidation_keeps_exact_versions_separate_and_retains_legacy_records(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -358,6 +410,92 @@ class ImportSyncTest(unittest.TestCase):
             unblocked = sync.plan(root, candidate, "dorn", "incremental", 0, 3)
             self.assertEqual([entry["name"] for entry in unblocked], ["runtime"])
 
+    def test_plan_chooses_one_viable_alternative_and_requires_its_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", dependencies=[{"name": "openblas", "req": "*"}])
+            older = dict(base, version="0.3.9")
+            viable = dict(base, version="0.3.10")
+            blocked = dict(base, version="0.3.11", dependencies=[{"name": "missing", "req": "*"}])
+            for name, versions in (("bandicoot", [app]), ("openblas", [older, viable, blocked])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual({(e["name"], e["version"]) for e in entries},
+                             {("bandicoot", "1.0.0"), ("openblas", "0.3.10")})
+
+            entries = sync.plan(root, candidate, "rev", "full", 0, 3)
+            results = {p: {entry["keys"][p]: "pass" for entry in entries} for p in sync.PLATFORMS}
+            chosen = next(entry for entry in entries if entry["version"] == "0.3.10")
+            results["windows"][chosen["keys"]["windows"]] = "fail"
+            accepted, failures = sync.finalize(root, candidate, entries, results, "full", Path(tmp) / "record")
+            self.assertEqual(accepted, [("openblas", "0.3.9")])
+            self.assertIn("bandicoot@1.0.0: pending proposed dependency openblas@0.3.10", failures)
+
+            sync.write(root / "git-index/v1/packages/openblas.json", {"name": "openblas", "versions": [older]})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 1)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("bandicoot", "1.0.0")])
+
+    def test_plan_selects_a_dependency_with_the_requested_feature(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*", "features": ["tls"]}])
+            published = dict(base, version="1.0.0")
+            compatible = dict(base, version="2.0.0", features={"tls": []})
+            newer = dict(base, version="3.0.0")
+            sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [published]})
+            for name, versions in (("app", [app]), ("lib", [published, newer, compatible])):
+                sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+
+    def test_plan_ignores_quarantined_dependencies_of_inactive_features(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", features={"extras": ["dep:lib"]},
+                       dependencies=[{"name": "lib", "req": "*", "optional": True, "features": ["tls"]}])
+            compatible = dict(base, version="1.0.0", features={"tls": []})
+            newer = dict(base, version="2.0.0")
+            app_path = candidate / "packages/app/index.json"
+            sync.write(app_path, {"name": "app", "versions": [app]})
+            sync.write(candidate / "packages/lib/index.json", {"name": "lib", "versions": [compatible, newer]})
+            sync.write(root / sync.RECORD, {sync.key(compatible, "rev", "windows"): "fail"})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+            app["features"]["default"] = ["extras"]
+            sync.write(app_path, {"name": "app", "versions": [app]})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("lib", "2.0.0")])
+
+    def test_validation_cache_retries_after_dependency_fallback(self):
+        for previous_result in ("pass", "fail"):
+            with self.subTest(previous_result=previous_result), tempfile.TemporaryDirectory() as tmp:
+                root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+                base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                        "features": {}, "dependencies": []}
+                app = dict(base, version="1.0.0", dependencies=[{"name": "lib", "req": "*"}])
+                older, newer = dict(base, version="1.0.0"), dict(base, version="2.0.0")
+                for name, versions in (("app", [app]), ("lib", [older, newer])):
+                    sync.write(candidate / f"packages/{name}/index.json", {"name": name, "versions": versions})
+                entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+                first = next(e for e in entries if e["name"] == "app")
+                failed = next(e for e in entries if e["name"] == "lib")
+                self.assertEqual(failed["version"], "2.0.0")
+                sync.write(root / sync.RECORD, dict.fromkeys(first["keys"].values(), previous_result) |
+                           {failed["keys"]["windows"]: "fail"})
+                entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+                self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "1.0.0")])
+                fallback = entries[0]
+                self.assertNotEqual(fallback["keys"], first["keys"])
+                self.assertEqual(fallback["todo"], list(sync.PLATFORMS))
+                sync.write(root / "git-index/v1/packages/lib.json", {"name": "lib", "versions": [older]})
+                self.assertEqual(sync.plan(root, candidate, "rev", "full", 0, 2), [fallback])
+
     def test_missing_dependency_settles_checkpoint_and_replays_when_available(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -407,7 +545,7 @@ class ImportSyncTest(unittest.TestCase):
             work = Path(tmp)
             candidate = work / "candidate"
             sync.write(candidate / "packages/app/index.json", {"name": "app", "versions": [
-                {"version": "1.0.0", "yanked": False}]})
+                {"version": "1.0.0", "yanked": False, "dependencies": []}]})
             sync.write(candidate / "import/provenance/app.json", {"versions": {"1.0.0": {}}})
             plan = work / "plan.json"
             sync.write(plan, [{"name": "app", "version": "1.0.0", "keys": {"linux": "key"}, "todo": ["linux"]}])

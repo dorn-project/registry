@@ -57,16 +57,19 @@ def bucket(name, version):
     return int.from_bytes(hashlib.sha256(f"{name}@{version}".encode()).digest(), "big") % 30
 
 
-def key(release, revision, platform):
+def key(release, revision, platform, dependencies=()):
     # Include build options, dependencies, and strip count alongside recipe/patch digests.
-    return digest([
+    fields = [
         release["version"], release["source"]["blake3"], release["source"]["strip_components"],
         release["build"], release["dependencies"], release["features"], revision, platform,
-    ])
+    ]
+    if release["dependencies"]:
+        fields.append(dependencies)
+    return digest(fields)
 
 
-def validation_keys(release, revision):
-    return {platform: key(release, revision, platform) for platform in PLATFORMS}
+def validation_keys(release, revision, dependencies=()):
+    return {platform: key(release, revision, platform, dependencies) for platform in PLATFORMS}
 
 
 def quarantined(record, keys):
@@ -134,7 +137,35 @@ def matches_requirement(version, requirement):
     return allows_prerelease
 
 
-def proposed_dependencies(proposed, published, batch=()):
+def release_order(item):
+    version = item[1]
+    core, _, pre = version.split("+", 1)[0].partition("-")
+    return tuple(map(int, core.split("."))), prerelease_order(pre), version
+
+
+def matches_dependency(version, release, dep):
+    return matches_requirement(version, dep["req"]) and all(
+        feature == "default" or feature in release.get("features", {}) for feature in dep.get("features", ()))
+
+
+def active_dependencies(release, requested=("default",)):
+    features, optional = set(), set()
+    pending = list(requested)
+    while pending:
+        feature = pending.pop()
+        if feature in features:
+            continue
+        features.add(feature)
+        for implied in release.get("features", {}).get(feature, ()):
+            if implied.startswith("dep:"):
+                optional.add(implied[4:])
+            else:
+                pending.append(implied)
+    return (dep for dep in release["dependencies"]
+            if dep.get("source") is None and (not dep.get("optional") or dep["name"] in optional))
+
+
+def proposed_dependencies(proposed, published, eligible):
     candidates, existing = {}, {}
     for item, release in proposed.items():
         if item not in published and not release.get("yanked", False):
@@ -142,20 +173,29 @@ def proposed_dependencies(proposed, published, batch=()):
     for item, release in published.items():
         if not release.get("yanked", False):
             existing.setdefault(item[0], []).append(item)
-    batch = set(batch)
-    graph = {}
-    for item, release in proposed.items():
-        if item in published:
-            continue
-        edges = graph[item] = set()
-        for dep in release["dependencies"]:
-            if dep.get("source") is not None or dep["name"] not in candidates:
+    for versions in candidates.values():
+        versions.sort(key=release_order, reverse=True)
+    options = {}
+    for item in eligible:
+        choices = options[item] = []
+        for dep in active_dependencies(proposed[item]):
+            if dep["name"] not in candidates:
                 continue
-            req = dep["req"]
-            available = any(matches_requirement(other[1], req) for other in existing.get(dep["name"], ()))
-            edges.update(other for other in candidates[dep["name"]]
-                         if (not available or other in batch) and matches_requirement(other[1], req))
-    return graph
+            if any(matches_dependency(other[1], published[other], dep) for other in existing.get(dep["name"], ())):
+                continue
+            matches = [other for other in candidates[dep["name"]] if matches_dependency(other[1], proposed[other], dep)]
+            if matches:
+                choices.append(matches)
+    # An alternative is viable only if its own dependency groups have a viable choice.
+    viable = set(options)
+    while True:
+        blocked = {item for item in viable if any(not any(other in viable for other in matches)
+                                                 for matches in options[item])}
+        if not blocked:
+            break
+        viable.difference_update(blocked)
+    return {item: {next(other for other in matches if other in viable) for matches in options[item]}
+            for item in viable}
 
 
 def missing_dependencies(proposed, published):
@@ -184,6 +224,57 @@ def dependency_closure(item, graph):
             seen.add(current)
             todo.extend(graph.get(current, ()))
     return seen
+
+
+def releases_by_name(releases):
+    index = {}
+    for (name, version), release in releases.items():
+        if not release.get("yanked", False):
+            index.setdefault(name, {})[version] = release
+    return index
+
+
+def validation_dependencies(item, release, published, proposed):
+    # Fingerprint all reachable choices because Dorn can backtrack to a different version.
+    added = releases_by_name(proposed)
+    seen = set()
+    todo = [(release, ("default",))]
+    dependencies = {}
+    while todo:
+        current, requested = todo.pop()
+        for dep in active_dependencies(current, requested):
+            name = dep["name"]
+            requested = tuple(dep.get("features", ())) + (("default",) if dep.get("default_features", True) else ())
+            versions = published.get(name, {}) | added.get(name, {})
+            for version, dependency in versions.items():
+                dependency_id = name, version
+                context = dependency_id, requested
+                if dependency_id != item and context not in seen and matches_dependency(version, dependency, dep):
+                    seen.add(context)
+                    todo.append((dependency, requested))
+                    if dependency_id not in dependencies:
+                        dependencies[dependency_id] = digest(dependency)
+    return [(name, version, checksum) for (name, version), checksum in sorted(dependencies.items())]
+
+
+def validation_plan(proposed, published, eligible, revision, record):
+    indexed = releases_by_name(published)
+    rejected = set()
+    while True:
+        graph = proposed_dependencies(proposed, published, eligible - rejected)
+        closures = {item: dependency_closure(item, graph) - {item} for item in graph}
+        keys = {}
+        for item, closure in closures.items():
+            release = proposed[item]
+            dependencies = validation_dependencies(item, release, indexed,
+                                                   {dep: proposed[dep] for dep in closure})
+            keys[item] = validation_keys(release, revision, dependencies)
+        failed = {item for item in graph if quarantined(record, keys[item])}
+        if not failed:
+            return graph, keys, rejected
+        # Reconsider dependent results after removing a failed dependency.
+        leaves = {item for item in failed if not closures[item] & failed}
+        rejected.update(leaves or failed)
 
 
 def copy_release(source, target, item, release):
@@ -408,7 +499,7 @@ def plan(root, candidate, revision, mode, day, limit):
     record = load(root / RECORD, {})
     source = old if mode == "revalidate" else dict(releases(candidate, published=False))
     missing = missing_dependencies(source, old)
-    entries = {}
+    eligible = set()
     for item, release in source.items():
         if mode == "revalidate":
             if bucket(*item) != day:
@@ -419,23 +510,26 @@ def plan(root, candidate, revision, mode, day, limit):
             continue
         if item in missing:
             continue
-        keys = validation_keys(release, revision)
-        if quarantined(record, keys):
-            continue
-        todo = [p for p in PLATFORMS if mode == "revalidate" or record.get(keys[p]) != "pass"]
-        entries[item] = {"name": item[0], "version": item[1], "keys": keys, "todo": todo}
+        eligible.add(item)
     if mode == "revalidate":
-        return list(entries.values())
-    graph = proposed_dependencies(source, old)
-    selected = set()
-    for item in entries:
-        if len(selected) == limit:
-            break
-        if item not in selected:
-            closure = dependency_closure(item, graph)
-            if closure <= entries.keys() and len(selected | closure) <= limit:
-                selected.update(closure)
-    return [entry for item, entry in entries.items() if item in selected]
+        indexed = releases_by_name(old)
+        keys = {item: validation_keys(source[item], revision,
+                                     validation_dependencies(item, source[item], indexed, {}))
+                for item in eligible}
+        selected = {item for item in eligible if not quarantined(record, keys[item])}
+    else:
+        graph, keys, _ = validation_plan(source, old, eligible, revision, record)
+        selected = set()
+        for item in source:
+            if len(selected) == limit:
+                break
+            if item in graph and item not in selected:
+                closure = dependency_closure(item, graph)
+                if len(selected | closure) <= limit:
+                    selected.update(closure)
+    return [{"name": name, "version": version, "keys": keys[name, version],
+             "todo": [p for p in PLATFORMS if mode == "revalidate" or record.get(keys[name, version][p]) != "pass"]}
+            for name, version in source if (name, version) in selected]
 
 
 def commit_validation_snapshot(root, shelf):
@@ -493,6 +587,9 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
     entries = load(plan_path)
     planned = [identity(entry["name"], entry["version"]) for entry in entries]
     batch = {item: proposed[item] for item in planned if item not in published}
+    graph = proposed_dependencies(proposed, published, batch)
+    if graph.keys() != batch.keys():
+        raise ValueError("planned release is missing a viable dependency")
     reports = output.parent / "logs"
     reports.mkdir(parents=True, exist_ok=True)
     write(output, record)
@@ -507,8 +604,8 @@ def validate(root, candidate, plan_path, dorn, index, platform, output):
                     shutil.copytree(root / dirname, shelf / dirname)
             try:
                 name, version = item
-                for planned_item, release in batch.items():
-                    copy_release(candidate, shelf, planned_item, release)
+                for planned_item in sorted(dependency_closure(item, graph) & batch.keys()):
+                    copy_release(candidate, shelf, planned_item, batch[planned_item])
                 path = shelf / "packages" / name / "index.json"
                 shard = load(path, load(shelf / "git-index/v1/packages" / f"{name}.json"))
                 requirement = version.split("+", 1)[0]
@@ -582,16 +679,33 @@ def finalize(root, candidate, entries, results, mode, dry_run_record=None):
         elif mode != "revalidate":
             accepted.append(item)
     if accepted:
-        batch = [identity(entry["name"], entry["version"]) for entry in entries]
-        graph = proposed_dependencies(proposed, dict(releases(root)), batch)
+        published = dict(releases(root))
+        batch = {identity(entry["name"], entry["version"]) for entry in entries} - published.keys()
+        graph = proposed_dependencies(proposed, published, batch)
+        if graph.keys() != batch:
+            raise ValueError("planned release is missing a viable dependency")
+        indexed = releases_by_name(published)
         ready = set(accepted)
         while True:
             blocked = {item: min(graph[item] - ready) for item in sorted(ready) if graph[item] - ready}
-            if not blocked:
-                break
-            ready.difference_update(blocked)
             for (name, version), (dep, dep_version) in blocked.items():
                 failures.append(f"{name}@{version}: pending proposed dependency {dep}@{dep_version}")
+            if blocked:
+                ready.difference_update(blocked)
+                continue
+            changed = set()
+            for item in sorted(ready):
+                closure = dependency_closure(item, graph) - {item}
+                tested = validation_dependencies(item, proposed[item], indexed,
+                                                 {dep: proposed[dep] for dep in closure})
+                available = validation_dependencies(item, proposed[item], indexed,
+                                                    {dep: proposed[dep] for dep in ready - {item}})
+                if tested != available:
+                    changed.add(item)
+                    failures.append(f"{item[0]}@{item[1]}: dependency candidates changed; revalidation required")
+            if not changed:
+                break
+            ready.difference_update(changed)
         accepted = [item for item in accepted if item in ready]
         if dry_run_record is None:
             for item in accepted:
@@ -608,9 +722,9 @@ def advance_checkpoint(root, work, candidate, accepted, revision):
     proposed = dict(releases(candidate, published=False))
     published.update((item, proposed[item]) for item in accepted)
     record = load(root / RECORD, {})
-    failed = {item for item, release in proposed.items() if quarantined(record, validation_keys(release, revision))}
     missing = missing_dependencies(proposed, published)
-    graph = proposed_dependencies(proposed, published)
+    graph, _, failed = validation_plan(proposed, published, proposed.keys() - published.keys() - missing.keys(),
+                                       revision, record)
     pending, blocked = set(), set()
     skipped = {(ecosystem, url) for ecosystem, url, _ in load(work / DISCOVERY_FAILURES, [])}
     quarantine = {(entry["name"], entry["version"]): entry
@@ -626,7 +740,7 @@ def advance_checkpoint(root, work, candidate, accepted, revision):
             quarantine[item] = {"name": name, "version": version, "dependencies": missing[item],
                                 "reason": missing_dependency_reason(missing[item]), "sources": sorted(sources)}
         else:
-            retry = blocked if dependency_closure(item, graph) & (failed | missing.keys()) else pending
+            retry = pending if item in graph else blocked
             retry.update(sources)
     if quarantine:
         write(root / MISSING_DEPENDENCIES, [quarantine[item] for item in sorted(quarantine)])
