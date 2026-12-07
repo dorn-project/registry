@@ -33,7 +33,6 @@ env:
 
 jobs:
   discover:
-    if: inputs.dry_run || inputs.test_revalidation_issue || vars.REGISTRY_IMPORT_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
       MODE: ${{ inputs.mode || (github.event.schedule == '33 2 * * 0' && 'full') || (github.event.schedule == '49 3 * * *' && 'revalidate') || 'incremental' }}
