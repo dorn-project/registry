@@ -452,6 +452,26 @@ class ImportSyncTest(unittest.TestCase):
             entries = sync.plan(root, candidate, "rev", "full", 0, 2)
             self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
 
+    def test_plan_ignores_quarantined_dependencies_of_inactive_features(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, candidate = Path(tmp) / "registry", Path(tmp) / "candidate"
+            base = {"build": {"patches": []}, "source": {"blake3": "fixture", "strip_components": 1},
+                    "features": {}, "dependencies": []}
+            app = dict(base, version="1.0.0", features={"extras": ["dep:lib"]},
+                       dependencies=[{"name": "lib", "req": "*", "optional": True, "features": ["tls"]}])
+            compatible = dict(base, version="1.0.0", features={"tls": []})
+            newer = dict(base, version="2.0.0")
+            app_path = candidate / "packages/app/index.json"
+            sync.write(app_path, {"name": "app", "versions": [app]})
+            sync.write(candidate / "packages/lib/index.json", {"name": "lib", "versions": [compatible, newer]})
+            sync.write(root / sync.RECORD, {sync.key(compatible, "rev", "windows"): "fail"})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("app", "1.0.0"), ("lib", "2.0.0")])
+            app["features"]["default"] = ["extras"]
+            sync.write(app_path, {"name": "app", "versions": [app]})
+            entries = sync.plan(root, candidate, "rev", "full", 0, 2)
+            self.assertEqual([(e["name"], e["version"]) for e in entries], [("lib", "2.0.0")])
+
     def test_validation_cache_retries_after_dependency_fallback(self):
         for previous_result in ("pass", "fail"):
             with self.subTest(previous_result=previous_result), tempfile.TemporaryDirectory() as tmp:

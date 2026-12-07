@@ -148,6 +148,23 @@ def matches_dependency(version, release, dep):
         feature == "default" or feature in release.get("features", {}) for feature in dep.get("features", ()))
 
 
+def active_dependencies(release, requested=("default",)):
+    features, optional = set(), set()
+    pending = list(requested)
+    while pending:
+        feature = pending.pop()
+        if feature in features:
+            continue
+        features.add(feature)
+        for implied in release.get("features", {}).get(feature, ()):
+            if implied.startswith("dep:"):
+                optional.add(implied[4:])
+            else:
+                pending.append(implied)
+    return (dep for dep in release["dependencies"]
+            if dep.get("source") is None and (not dep.get("optional") or dep["name"] in optional))
+
+
 def proposed_dependencies(proposed, published, eligible):
     candidates, existing = {}, {}
     for item, release in proposed.items():
@@ -161,8 +178,8 @@ def proposed_dependencies(proposed, published, eligible):
     options = {}
     for item in eligible:
         choices = options[item] = []
-        for dep in proposed[item]["dependencies"]:
-            if dep.get("source") is not None or dep["name"] not in candidates:
+        for dep in active_dependencies(proposed[item]):
+            if dep["name"] not in candidates:
                 continue
             if any(matches_dependency(other[1], published[other], dep) for other in existing.get(dep["name"], ())):
                 continue
@@ -225,21 +242,7 @@ def validation_dependencies(item, release, published, proposed):
     dependencies = {}
     while todo:
         current, requested = todo.pop()
-        features, optional = set(), set()
-        pending = list(requested)
-        while pending:
-            feature = pending.pop()
-            if feature in features:
-                continue
-            features.add(feature)
-            for implied in current.get("features", {}).get(feature, ()):
-                if implied.startswith("dep:"):
-                    optional.add(implied[4:])
-                else:
-                    pending.append(implied)
-        for dep in current["dependencies"]:
-            if dep.get("source") is not None or (dep.get("optional") and dep["name"] not in optional):
-                continue
+        for dep in active_dependencies(current, requested):
             name = dep["name"]
             requested = tuple(dep.get("features", ())) + (("default",) if dep.get("default_features", True) else ())
             versions = published.get(name, {}) | added.get(name, {})
