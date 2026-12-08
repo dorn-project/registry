@@ -45,7 +45,7 @@ upstream_revision = "41b456c46d0bb1b26af6659479bc194bd337701c"
 ecosystem = "wrapdb"
 path = "/tmp/upstream/wrapdb"
 upstream_url = "https://github.com/mesonbuild/wrapdb"
-upstream_revision = "63da02617d1323a8839a5f76b970981e4f670409"
+upstream_revision = "10f983d9d32407ebde023848f1fa156008b0273d"
 
 [[sources]]
 ecosystem = "hunter"
